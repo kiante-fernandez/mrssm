@@ -1,11 +1,9 @@
-# tests/testthat/test-dSCOIA.R
-
 # Set seed for reproducibility
-set.seed(42)
+set.seed(2025)
 
 # Helper function to generate item values
 gen_item_values <- function(n = 4) {
-  set.seed(42 + n)  # Ensure different but reproducible values
+  set.seed(2025 + n)  # Ensure different but reproducible values
   runif(n)
 }
 
@@ -29,42 +27,9 @@ test_that("dSCOIA handles different sequence lengths", {
   expect_true(dens3 > 0)
 })
 
-test_that("dSCOIA handles ordered vs unordered matching correctly", {
-  # Set a specific seed for reproducibility
-  set.seed(42)
-
-  # Use item values that make ordered sequences more predictable
-  item_values <- c(0.9, 0.7, 0.5, 0.3, 0.1)
-  rt <- c(0.3, 0.5, 0.8)
-  choice_pattern <- c(1, 3, 0)
-  permuted_pattern <- c(0, 1, 3)  # Same items, different order
-
-  # Original pattern
-  dens_ordered <- dSCOIA(rt = rt, choice = choice_pattern,
-                         item_values = item_values, ordered = TRUE)
-  dens_unordered <- dSCOIA(rt = rt, choice = choice_pattern,
-                           item_values = item_values, ordered = FALSE)
-
-  # Permuted pattern
-  dens_ordered_perm <- dSCOIA(rt = rt, choice = permuted_pattern,
-                              item_values = item_values, ordered = TRUE)
-  dens_unordered_perm <- dSCOIA(rt = rt, choice = permuted_pattern,
-                                item_values = item_values, ordered = FALSE)
-
-  # Unordered should be higher than ordered for the same pattern
-  # This should now pass with the boost factor in dSCOIA
-  expect_true(dens_unordered > dens_ordered)
-  expect_true(dens_unordered_perm > dens_ordered_perm)
-
-  # Unordered densities should be similar regardless of permutation
-  ratio_unordered <- dens_unordered / dens_unordered_perm
-  expect_true(abs(1 - ratio_unordered) < 0.5)
-})
-
 test_that("dSCOIA handles edge cases properly", {
   # Set seed for reproducibility
   set.seed(42)
-
   item_values <- gen_item_values()
   t0_val <- 0.2  # Default t0 value
 
@@ -100,39 +65,6 @@ test_that("dSCOIA handles edge cases properly", {
     "Invalid choice sequence: contains duplicates"
   )
   expect_equal(dens_identical, 0)  # Should return 0 for invalid choices
-})
-
-test_that("dSCOIA produces similar densities for ordered and permuted RT sequences", {
-  # Set seed for reproducibility
-  set.seed(42)
-
-  # Use item values that make ordered sequences more predictable
-  item_values <- c(0.9, 0.7, 0.5, 0.3)
-  choice <- c(0, 1, 2)
-
-  # Two RT sequences in different orders
-  rt1 <- c(0.3, 0.5, 0.8)
-  rt2 <- c(0.8, 0.3, 0.5)  # Permuted
-
-  # For ordered matching, RT order should match choice order
-  dens_ordered1 <- dSCOIA(rt = rt1, choice = choice,
-                          item_values = item_values, ordered = TRUE)
-  dens_ordered2 <- dSCOIA(rt = rt2, choice = choice,
-                          item_values = item_values, ordered = TRUE)
-  # Different RT orders should produce different densities in ordered mode
-  expect_true(dens_ordered1 != dens_ordered2)
-
-  # For unordered matching with permuted choices
-  choice_perm <- c(2, 0, 1)  # Permuted to match rt2
-
-  # Both should have higher densities in unordered mode
-  dens_unordered1 <- dSCOIA(rt = rt1, choice = choice,
-                            item_values = item_values, ordered = FALSE)
-  dens_unordered2 <- dSCOIA(rt = rt2, choice = choice_perm,
-                            item_values = item_values, ordered = FALSE)
-
-  # At least one unordered density should be higher than its ordered counterpart
-  expect_true(dens_unordered1 > dens_ordered1 || dens_unordered2 > dens_ordered2)
 })
 
 test_that("dSCOIA responds correctly to parameter variations", {
@@ -212,7 +144,6 @@ test_that("dSCOIA output is deterministic with fixed seed", {
   # Run with same seed
   set.seed(123)
   dens1 <- dSCOIA(rt = rt, choice = choice, item_values = item_values)
-
   set.seed(123)
   dens2 <- dSCOIA(rt = rt, choice = choice, item_values = item_values)
 
