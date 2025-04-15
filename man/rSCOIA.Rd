@@ -5,6 +5,7 @@
 \title{Sequential Carry Over with Independent Accumulation (SCOIA)}
 \usage{
 rSCOIA(
+  n = 1,
   item_values = NULL,
   k = 3,
   v = 1,
@@ -16,8 +17,12 @@ rSCOIA(
 )
 }
 \arguments{
-\item{item_values}{Numeric vector of values/utilities for each item. If not provided,
-4 random values between 0.01 and 1.0 will be generated.}
+\item{n}{Number of trials to simulate (default: 1)}
+
+\item{item_values}{Numeric vector or matrix of item values/utilities:
+- If NULL, random values between 0.01 and 1.0 will be generated for each trial
+- If vector, the same values will be used for all trials
+- If matrix, each row provides values for one trial (n rows required)}
 
 \item{k}{Number of items to select (default: 3)}
 
@@ -34,11 +39,11 @@ rSCOIA(
 \item{max_time}{Maximum simulation time (default: 1000)}
 }
 \value{
-A data frame with 2*k columns plus item value columns:
+A data frame with n rows and 2*k columns plus item value columns:
 \item{choice_1, choice_2, ..., choice_k}{The indices of the selected items (0-indexed)}
 \item{rt_1, rt_2, ..., rt_k}{The corresponding reaction times for each selection}
 \item{item_value_0, item_value_1, ...}{The values of each item used in the simulation (0-indexed)}
-If timeout occurs before k selections are made, all choice and rt values will be NA.
+If timeout occurs for a trial, all choice and rt values for that trial will be NA.
 }
 \description{
 Simulates a sequential choice process where evidence for each item
@@ -46,13 +51,14 @@ accumulates independently over time until a threshold is reached.
 The model selects k items sequentially from a set of n items.
 }
 \examples{
-# Simulate choices among 5 items with values 0.2, 0.4, 0.6, 0.8, 1.0
-rSCOIA(c(0.2, 0.4, 0.6, 0.8, 1.0))
+# Simulate 5 trials, each with the same 5 item values
+rSCOIA(5, c(0.2, 0.4, 0.6, 0.8, 1.0))
 
-# Simulate selecting only 2 items
-rSCOIA(c(0.2, 0.4, 0.6, 0.8, 1.0), k = 2)
+# Simulate 3 trials with different item values for each trial
+item_matrix <- matrix(runif(12, 0.01, 1), nrow = 3, ncol = 4)
+rSCOIA(3, item_matrix)
 
-# Will generate 4 random item values and issue a warning
-rSCOIA()
+# Generate random item values for 3 trials
+rSCOIA(3)
 
 }

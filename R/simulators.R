@@ -18,6 +18,8 @@
 #' @param dt Time step for simulation (default: 0.01)
 #' @param max_time Maximum simulation time (default: 1000)
 #'
+#' @importFrom stats runif rnorm
+#'
 #' @return A data frame with n rows and 2*k columns plus item value columns:
 #'   \item{choice_1, choice_2, ..., choice_k}{The indices of the selected items (0-indexed)}
 #'   \item{rt_1, rt_2, ..., rt_k}{The corresponding reaction times for each selection}
