@@ -11,8 +11,8 @@ rSCOIA(
   v = 1,
   threshold = 1,
   t0 = 0.2,
-  s = 0.1,
-  dt = 0.01,
+  s = 1,
+  dt = 0.001,
   max_time = 1000
 )
 }

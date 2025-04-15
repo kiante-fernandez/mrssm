@@ -38,7 +38,7 @@
 #' rSCOIA(3)
 #'
 #' @export
-rSCOIA <- function(n = 1, item_values = NULL, k = 3, v = 1, threshold = 1, t0 = 0.2, s = 0.1, dt = 0.01, max_time = 1000) {
+rSCOIA <- function(n = 1, item_values = NULL, k = 3, v = 1, threshold = 1, t0 = 0.2, s = 1.0, dt = 0.001, max_time = 1000) {
   # Validate n
   if(!is.numeric(n) || n < 1 || n != round(n)) {
     stop("n must be a positive integer")
