@@ -66,7 +66,7 @@ rt_data <- as.data.frame(sim_data[, paste0("rt_", 1:k)])
 choice_data <- as.data.frame(sim_data[, paste0("choice_", 1:k)])
 
 # For demonstration, we'll use fewer simulations
-n_sim_recovery <- 500  # Use a smaller number for faster runtime in the vignette
+n_sim_recovery <- 1000  # Use a smaller number for faster runtime in the vignette
 
 # Define starting points (random, but with a fixed seed for reproducibility)
 set.seed(67890)
@@ -147,24 +147,24 @@ recover_multiple <- function(n_repeats = 10) {
 }
 
 # Run multiple recoveries (uncomment to execute)
-# recovery_results <- recover_multiple(10)
-# 
-# # Calculate mean and standard deviation of recovered parameters
-# recovery_means <- colMeans(recovery_results, na.rm = TRUE)
-# recovery_sds <- apply(recovery_results, 2, sd, na.rm = TRUE)
-# 
-# # Print summary
-# cat("Mean recovered parameters:\n")
-# print(recovery_means)
-# 
-# cat("\nStandard deviations:\n")
-# print(recovery_sds)
-# 
-# cat("\nTrue parameters:\n")
-# print(true_params)
-# 
-# cat("\nAbsolute bias:\n")
-# print(abs(recovery_means - true_params))
+recovery_results <- recover_multiple(10)
+
+# Calculate mean and standard deviation of recovered parameters
+recovery_means <- colMeans(recovery_results, na.rm = TRUE)
+recovery_sds <- apply(recovery_results, 2, sd, na.rm = TRUE)
+
+# Print summary
+cat("Mean recovered parameters:\n")
+print(recovery_means)
+
+cat("\nStandard deviations:\n")
+print(recovery_sds)
+
+cat("\nTrue parameters:\n")
+print(true_params)
+
+cat("\nAbsolute bias:\n")
+print(abs(recovery_means - true_params))
 ```
 
 ## Conclusion

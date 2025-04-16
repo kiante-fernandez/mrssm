@@ -1,0 +1,179 @@
+#include <Rcpp.h>
+using namespace Rcpp;
+
+// [[Rcpp::export]]
+DataFrame rSCOIA_cpp(int n = 1,
+                     SEXP item_values = R_NilValue,
+                     int k = 3,
+                     double v = 1.0,
+                     double threshold = 1.0,
+                     double t0 = 0.2,
+                     double s = 1.0,
+                     double dt = 0.001,
+                     double max_time = 1000.0,
+                     int batch_size = 100) {
+
+  // Parameter validation
+  if(n < 1 || n != int(n)) {
+    stop("n must be a positive integer");
+  }
+
+  if(k < 1) {
+    stop("k must be at least 1");
+  }
+
+  int n_items_per_trial;
+  NumericMatrix all_item_values;
+
+  // Process item_values based on what's provided
+  if (Rf_isNull(item_values)) {
+    // Generate random values for each trial
+    n_items_per_trial = 4;  // Default number of items
+    all_item_values = NumericMatrix(n, n_items_per_trial);
+    GetRNGstate();
+    for (int i = 0; i < n; i++) {
+      for (int j = 0; j < n_items_per_trial; j++) {
+        all_item_values(i, j) = R::runif(0.01, 1.0);
+      }
+    }
+    PutRNGstate();
+    Rcpp::warning("Item values not provided. Generated random values for each trial.");
+  } else if (TYPEOF(item_values) == REALSXP) {
+    if (Rf_isMatrix(item_values)) {
+      // Matrix with different values for each trial
+      NumericMatrix mat(item_values);
+      if (mat.nrow() != n) {
+        stop("Number of rows in item_values must match number of trials");
+      }
+      all_item_values = mat;
+      n_items_per_trial = mat.ncol();
+    } else {
+      // Vector of values to repeat for each trial
+      NumericVector vec(item_values);
+      n_items_per_trial = vec.size();
+      all_item_values = NumericMatrix(n, n_items_per_trial);
+      for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n_items_per_trial; j++) {
+          all_item_values(i, j) = vec[j];
+        }
+      }
+    }
+  } else {
+    stop("item_values must be NULL, a vector, or a matrix");
+  }
+
+  // Check if there are enough items to select k
+  if (k > n_items_per_trial) {
+    std::string error_msg = "Cannot select " + std::to_string(k) +
+      " items from a set of " + std::to_string(n_items_per_trial) +
+      " items.";
+    stop(error_msg);
+  }
+
+  // Pre-calculate constants
+  double noise_factor = s * sqrt(dt);
+
+  // Create result vectors with NA as default
+  List result_list = List::create();
+  CharacterVector col_names;
+
+  // Initialize choice and rt vectors
+  for (int i = 0; i < k; i++) {
+    // Add choice column
+    NumericVector choice_col(n, NA_REAL);
+    char choice_name[20];
+    snprintf(choice_name, sizeof(choice_name), "choice_%d", i+1);
+    result_list.push_back(choice_col);
+    col_names.push_back(choice_name);
+  }
+
+  for (int i = 0; i < k; i++) {
+    // Add rt column
+    NumericVector rt_col(n, NA_REAL);
+    char rt_name[20];
+    snprintf(rt_name, sizeof(rt_name), "rt_%d", i+1);
+    result_list.push_back(rt_col);
+    col_names.push_back(rt_name);
+  }
+
+  // Add item value columns
+  for (int i = 0; i < n_items_per_trial; i++) {
+    NumericVector value_col(n);
+    char value_name[20];
+    snprintf(value_name, sizeof(value_name), "item_value_%d", i);
+
+    for (int j = 0; j < n; j++) {
+      value_col[j] = all_item_values(j, i);
+    }
+
+    result_list.push_back(value_col);
+    col_names.push_back(value_name);
+  }
+
+  // Set column names
+  result_list.attr("names") = col_names;
+
+  // Pre-allocate evidence vector for all trials
+  NumericVector evidence(n_items_per_trial);
+
+  // Set up RNG
+  GetRNGstate();
+
+  // Run the simulation
+  for (int trial = 0; trial < n; trial++) {
+    // Reset tracking for this trial
+    std::fill(evidence.begin(), evidence.end(), 0.0);
+    LogicalVector active(n_items_per_trial, true);
+    int selected_count = 0;
+    double time = 0.0;
+
+    // Main simulation loop
+    while (selected_count < k && time < max_time) {
+      // Process in batches for efficiency
+      for (int step = 0; step < batch_size; step++) {
+        if (selected_count >= k || time >= max_time) break;
+
+        time += dt;
+
+        // Update evidence for active items
+        for (int i = 0; i < n_items_per_trial; i++) {
+          if (active[i]) {
+            double drift = v * all_item_values(trial, i) * dt;
+            double noise = noise_factor * R::norm_rand();
+            evidence[i] += drift + noise;
+
+            // Check threshold crossing immediately
+            if (evidence[i] >= threshold) {
+              // Record selection (0-indexed for R output)
+              as<NumericVector>(result_list[selected_count])[trial] = i;
+              as<NumericVector>(result_list[k + selected_count])[trial] = time;
+
+              // Remove winner from active items
+              active[i] = false;
+
+              selected_count++;
+              if (selected_count >= k) break;
+
+              // Restart search for next item (more efficient than finishing loop)
+              i = -1;
+            }
+          }
+        }
+      }
+    }
+
+    // If we didn't time out, add non-decision time
+    if (!(time >= max_time && selected_count < k)) {
+      for (int i = 0; i < selected_count; i++) {
+        as<NumericVector>(result_list[k + i])[trial] += t0;
+      }
+    }
+  }
+
+  // Clean up RNG
+  PutRNGstate();
+
+  // Convert to data frame and return
+  DataFrame df(result_list);
+  return df;
+}
