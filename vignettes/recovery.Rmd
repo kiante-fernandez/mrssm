@@ -30,30 +30,46 @@ library(foreach)
 Next, we'll simulate data with known parameters to test if we can recover those parameters:
 
 ```{r simulate-data}
-set.seed(12345)  # For reproducibility
+# Set seed for reproducibility
+set.seed(2025)
 
-# Define true parameters
-true_params <- c(v = 1.5, threshold = 0.8, t0 = 0.3)
+# Define true parameters - common parameters for both models
+common_params <- c(v = 1.5, threshold = 0.8, t0 = 0.3)
+scoda_tau <- 10  # Additional parameter for SCODA
+
 n_trials <- 20
 n_items <- 4
 k <- 3  # number of items to select
 s <- 1  # Fixed noise parameter
 
-# Generate item values for all trials
+# Generate item values for all trials - same values for both models
 item_values_matrix <- matrix(runif(n_trials * n_items, 0.01, 1), 
                             nrow = n_trials, ncol = n_items)
 
-# Simulate data
-sim_data <- rSCOIA(n = n_trials, 
-                  item_values = item_values_matrix,
-                  k = k, 
-                  v = true_params["v"], 
-                  threshold = true_params["threshold"],
-                  t0 = true_params["t0"], 
-                  s = s)  # Fixed at 1
+# Simulate data with SCOIA
+sim_data_scoia <- rSCOIA(n = n_trials, 
+                         item_values = item_values_matrix,
+                         k = k, 
+                         v = common_params["v"], 
+                         threshold = common_params["threshold"],
+                         t0 = common_params["t0"], 
+                         s = s)
 
-# Inspect first few rows of the simulated data
-head(sim_data)
+# Simulate data with SCODA
+sim_data_scoda <- rSCODA(n = n_trials, 
+                         item_values = item_values_matrix,
+                         k = k, 
+                         v = common_params["v"], 
+                         threshold = common_params["threshold"],
+                         t0 = common_params["t0"],
+                         tau = scoda_tau,
+                         s = s)
+
+# Inspect first few rows of the simulated data from both models
+print(head(sim_data_scoia, 3))
+
+print(head(sim_data_scoda, 3))
+
 ```
 
 ## Parameter Recovery with Multiple Trials

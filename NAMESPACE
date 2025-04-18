@@ -2,6 +2,7 @@
 
 export(dSCOIA)
 export(ll_SCOIA)
+export(rSCODA)
 export(rSCOIA)
 importFrom(Rcpp,evalCpp)
 importFrom(doParallel,registerDoParallel)

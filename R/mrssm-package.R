@@ -9,7 +9,9 @@
 #' The main functions provided by this package are:
 #'
 #' @references
-#'
+#'Fernandez, Callaway, Karamarkar, and Krajbich, (in prep).
+#' “MultiResponse: Beyond Single Response Decisions in Simple Choice”.
+#' Manuscript in preparation.
 #'
 #' @docType package
 #' @name mrssm-package
