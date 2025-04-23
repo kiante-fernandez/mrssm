@@ -37,7 +37,7 @@ dSCOIA(
 
 \item{n_sim}{Number of simulations (default: 2000)}
 
-\item{temperature}{Temperature parameter for soft matching (default: 0.1)}
+\item{temperature}{Temperature parameter for soft matching (default: 0.2)}
 
 \item{log}{Return log-density? (default: FALSE)}
 }
