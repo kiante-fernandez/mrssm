@@ -30,9 +30,31 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rSCODA_cpp
+DataFrame rSCODA_cpp(int n, SEXP item_values, int k, double v, double threshold, double t0, double tau, double s, double dt, double max_time, int batch_size);
+RcppExport SEXP _mrssm_rSCODA_cpp(SEXP nSEXP, SEXP item_valuesSEXP, SEXP kSEXP, SEXP vSEXP, SEXP thresholdSEXP, SEXP t0SEXP, SEXP tauSEXP, SEXP sSEXP, SEXP dtSEXP, SEXP max_timeSEXP, SEXP batch_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type item_values(item_valuesSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type threshold(thresholdSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    Rcpp::traits::input_parameter< double >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< double >::type s(sSEXP);
+    Rcpp::traits::input_parameter< double >::type dt(dtSEXP);
+    Rcpp::traits::input_parameter< double >::type max_time(max_timeSEXP);
+    Rcpp::traits::input_parameter< int >::type batch_size(batch_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rSCODA_cpp(n, item_values, k, v, threshold, t0, tau, s, dt, max_time, batch_size));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_mrssm_rSCOIA_cpp", (DL_FUNC) &_mrssm_rSCOIA_cpp, 10},
+    {"_mrssm_rSCODA_cpp", (DL_FUNC) &_mrssm_rSCODA_cpp, 11},
     {NULL, NULL, 0}
 };
 

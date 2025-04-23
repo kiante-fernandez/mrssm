@@ -158,13 +158,50 @@ test_that("Simulators work with edge case parameters", {
 })
 
 test_that("rSCODA handles tau parameter correctly", {
+  # Run multiple simulations and compare average RTs
+  n_simulations <- 1000
   set.seed(606)
-  # Test with different tau values
-  result_low_tau <- rSCODA(item_values = c(0.2, 0.8), k = 1, tau = 1)
-  result_high_tau <- rSCODA(item_values = c(0.2, 0.8), k = 1, tau = 50)
 
-  # We expect higher tau to lead to more deterministic choice (faster RT)
-  # This assumes that with these values, the higher valued item is selected
-  expect_true(result_high_tau$rt_1 <= result_low_tau$rt_1)
+  low_tau_times <- replicate(n_simulations, {
+    result <- rSCODA(item_values = c(0.2, 0.8), k = 1, tau = 1)
+    result$rt_1
+  })
+
+  set.seed(606)
+  high_tau_times <- replicate(n_simulations, {
+    result <- rSCODA(item_values = c(0.2, 0.8), k = 1, tau = 50)
+    result$rt_1
+  })
+
+  # Compare average reaction times
+  expect_true(mean(high_tau_times) < mean(low_tau_times))
 })
+
+test_that("rSCODA handles tau parameter correctly", {
+  n_simulations <- 500
+  set.seed(606)
+
+  # Use more extreme values to make differences clearer
+  item_values <- c(0.1, 0.9)
+
+  # Track both choices and RTs
+  low_tau_data <- replicate(n_simulations, {
+    result <- rSCODA(item_values = item_values, k = 1, tau = 1)
+    c(choice = result$choice_1, rt = result$rt_1)
+  }, simplify = FALSE)
+
+  set.seed(606)
+  high_tau_data <- replicate(n_simulations, {
+    result <- rSCODA(item_values = item_values, k = 1, tau = 50)
+    c(choice = result$choice_1, rt = result$rt_1)
+  }, simplify = FALSE)
+
+  # Extract choices and calculate proportion selecting higher-valued item
+  low_tau_choices <- sapply(low_tau_data, function(x) x["choice"])
+  high_tau_choices <- sapply(high_tau_data, function(x) x["choice"])
+
+  # Higher tau should lead to more consistent selection of better item
+  expect_true(mean(high_tau_choices == 1) > mean(low_tau_choices == 1))
+})
+
 

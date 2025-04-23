@@ -5,3 +5,7 @@ rSCOIA_cpp <- function(n = 1L, item_values = NULL, k = 3L, v = 1.0, threshold = 
     .Call(`_mrssm_rSCOIA_cpp`, n, item_values, k, v, threshold, t0, s, dt, max_time, batch_size)
 }
 
+rSCODA_cpp <- function(n = 1L, item_values = NULL, k = 3L, v = 1.0, threshold = 1.0, t0 = 0.2, tau = 10.0, s = 1.0, dt = 0.001, max_time = 1000.0, batch_size = 100L) {
+    .Call(`_mrssm_rSCODA_cpp`, n, item_values, k, v, threshold, t0, tau, s, dt, max_time, batch_size)
+}
+

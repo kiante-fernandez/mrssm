@@ -118,6 +118,65 @@ cat("Ratio (true/false):", mean(densities_true)/mean(densities_false))
 
 The density with true parameters is over 100 times higher than with false parameters, showing that the model correctly assigns much higher probability to data when evaluated with the parameters that actually generated it.
 
+```{r}
+# Generate simulated data with specific "true" parameters
+set.seed(2025)  # Using a different seed for clear comparison
+true_v <- 2.0  # More distinctive parameter values
+true_threshold <- 1.0
+true_tau <- 15
+true_s <- 1.0
+true_dt <- 0.001
+
+# Generate data with "true" parameters
+sim_data_scoda <- rSCODA(n = 10, 
+                         item_values = c(0.9, 0.7, 0.5, 0.3),
+                         k = 3,
+                         v = true_v,
+                         threshold = true_threshold,
+                         tau = true_tau,
+                         s = true_s,
+                         dt = true_dt)
+
+# Set clearly different false parameters
+false_v <- 0.5  # Significantly different from true
+false_threshold <- 2.0  # Significantly different
+false_tau <- 5  # Significantly different
+
+# Initialize vectors to store density values
+densities_true <- numeric(nrow(sim_data_scoda))
+densities_false <- numeric(nrow(sim_data_scoda))
+
+# Single loop to calculate both sets of densities
+for (i in 1:nrow(sim_data_scoda)) {
+  # Extract data for current trial
+  rt_i <- as.numeric(sim_data_scoda[i, paste0("rt_", 1:3)])
+  choice_i <- as.numeric(sim_data_scoda[i, paste0("choice_", 1:3)])
+  
+  # Calculate density with true parameters - using dSCODA
+  densities_true[i] <- dSCODA(rt_i, choice_i, 
+                              item_values = c(0.9, 0.7, 0.5, 0.3),
+                              v = true_v, 
+                              threshold = true_threshold,
+                              tau = true_tau,
+                              s = true_s,
+                              dt = true_dt)
+  
+  # Calculate density with false parameters - using dSCODA
+  densities_false[i] <- dSCODA(rt_i, choice_i, 
+                               item_values = c(0.9, 0.7, 0.5, 0.3),
+                               v = false_v, 
+                               threshold = false_threshold,
+                               tau = false_tau,
+                               s = true_s,  # Keep these the same
+                               dt = true_dt) # Keep these the same
+}
+
+# Compare results
+cat("Mean density with true parameters:", mean(densities_true), "\n")
+cat("Mean density with false parameters:", mean(densities_false), "\n")
+cat("Ratio (true/false):", mean(densities_true)/mean(densities_false))
+```
+
 ## Exploring Parameter Recovery
 
 To evaluate how accurately we can recover the parameters, we can repeat the process multiple times or calculate standard errors:
