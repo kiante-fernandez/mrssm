@@ -159,7 +159,7 @@ false_v <- 0.5
 false_threshold <- 1.5
 
 # Generate data with "true" parameters
-sim_data_scoia <- rSCOIA(n = 10, 
+sim_data_scoia <- rSCOIA(n = 5, 
                          item_values = c(0.9, 0.7, 0.5, 0.3),
                          k = 3,
                          v = true_v,
@@ -206,7 +206,7 @@ true_s <- 1.0
 true_dt <- 0.001
 
 # Generate data with "true" parameters
-sim_data_scoda <- rSCODA(n = 10, 
+sim_data_scoda <- rSCODA(n = 5, 
                          item_values = c(0.9, 0.7, 0.5, 0.3),
                          k = 3,
                          v = true_v,

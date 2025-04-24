@@ -55,81 +55,8 @@ density_sequential_model <- function(rt, choice, item_values, sim_func,
   # Simulate data from model using provided simulation function
   sim_data <- do.call(sim_func, model_params)
 
-  # Extract simulations with sufficient data
-  choice_cols <- paste0("choice_", 1:k)
-  rt_cols <- paste0("rt_", 1:k)
-  valid <- rowSums(is.na(sim_data[, c(choice_cols, rt_cols)])) == 0
-
-  # Check if we have enough valid simulations
-  n_valid <- sum(valid)
-  if (n_valid < 10) {
-    warning("Too few valid simulations (", n_valid, " out of ", n_sim, ")")
-    return(ifelse(log, -Inf, 0))
-  }
-
-  sim_choices <- as.matrix(sim_data[valid, choice_cols])
-  sim_rts <- as.matrix(sim_data[valid, rt_cols])
-
-  # Initialize log density
-  log_density <- 0
-
-  # Get unique items in observed choices
-  observed_items <- sort(choice)
-
-  # Use similarity instead of exact matching
-  sim_item_similarity <- apply(sim_choices, 1, function(x) {
-    overlap <- length(intersect(sort(x), observed_items))
-    similarity <- overlap / length(observed_items)
-    return(similarity^2)  # Square to emphasize complete matches
-  })
-
-  # Apply temperature to similarity scores
-  weights <- exp(sim_item_similarity/temperature)
-  norm_weights <- weights/sum(weights)
-
-  # Calculate probability from weighted similarity
-  choice_prob <- sum(norm_weights[sim_item_similarity == 1])
-  if (is.na(choice_prob) || choice_prob <= 0) choice_prob <- 1/(2*n_valid)
-  log_density <- log_density + log(choice_prob)
-
-  # For each position, calculate RT density using all simulations with appropriate weighting
-  for (i in 1:k) {
-    rt_i <- sim_rts[, i]
-
-    # Calculate bandwidth
-    if (length(rt_i) >= 10) {
-      bw <- try(stats::bw.SJ(rt_i), silent = TRUE)
-      if (inherits(bw, "try-error") || is.na(bw) || bw <= 0) {
-        bw <- stats::bw.nrd0(rt_i)
-      }
-    } else {
-      bw <- stats::bw.nrd0(rt_i)
-    }
-    if (is.na(bw) || bw <= 0) bw <- 0.1
-
-    # Calculate density
-    rt_dens <- tryCatch({
-      d <- stats::density(rt_i, weights = norm_weights, bw = bw,
-                          from = max(0, min(rt_i)*0.5),
-                          to = max(rt_i)*1.5, n = 1024)
-      stats::approx(d$x, d$y, rt[i], rule = 2)$y
-    }, error = function(e) {
-      # Fallback
-      w_mean <- sum(norm_weights * rt_i)
-      w_var <- sum(norm_weights * (rt_i - w_mean)^2) + 1e-6
-      stats::dnorm(rt[i], mean = w_mean, sd = sqrt(w_var))
-    })
-
-    # Add to log density
-    log_density <- log_density + log(max(rt_dens, .Machine$double.eps))
-  }
-
-  # Return result
-  if (log) {
-    return(log_density)
-  } else {
-    return(exp(log_density))
-  }
+  # Call the C++ implementation
+  return(density_sequential_model_cpp(rt, choice, item_values, sim_data, temperature, log))
 }
 
 #' Density Function for SCOIA Model

@@ -10,6 +10,22 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// density_sequential_model_cpp
+double density_sequential_model_cpp(NumericVector rt, IntegerVector choice, NumericVector item_values, DataFrame sim_data, double temperature, bool log_result);
+RcppExport SEXP _mrssm_density_sequential_model_cpp(SEXP rtSEXP, SEXP choiceSEXP, SEXP item_valuesSEXP, SEXP sim_dataSEXP, SEXP temperatureSEXP, SEXP log_resultSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type rt(rtSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type choice(choiceSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type item_values(item_valuesSEXP);
+    Rcpp::traits::input_parameter< DataFrame >::type sim_data(sim_dataSEXP);
+    Rcpp::traits::input_parameter< double >::type temperature(temperatureSEXP);
+    Rcpp::traits::input_parameter< bool >::type log_result(log_resultSEXP);
+    rcpp_result_gen = Rcpp::wrap(density_sequential_model_cpp(rt, choice, item_values, sim_data, temperature, log_result));
+    return rcpp_result_gen;
+END_RCPP
+}
 // rSCOIA_cpp
 DataFrame rSCOIA_cpp(int n, SEXP item_values, int k, double v, double threshold, double t0, double s, double dt, double max_time, int batch_size);
 RcppExport SEXP _mrssm_rSCOIA_cpp(SEXP nSEXP, SEXP item_valuesSEXP, SEXP kSEXP, SEXP vSEXP, SEXP thresholdSEXP, SEXP t0SEXP, SEXP sSEXP, SEXP dtSEXP, SEXP max_timeSEXP, SEXP batch_sizeSEXP) {
@@ -176,6 +192,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_mrssm_density_sequential_model_cpp", (DL_FUNC) &_mrssm_density_sequential_model_cpp, 6},
     {"_mrssm_rSCOIA_cpp", (DL_FUNC) &_mrssm_rSCOIA_cpp, 10},
     {"_mrssm_rSCODA_cpp", (DL_FUNC) &_mrssm_rSCODA_cpp, 11},
     {"_mrssm_rSSOIA_cpp", (DL_FUNC) &_mrssm_rSSOIA_cpp, 10},
