@@ -13,3 +13,23 @@ rSSOIA_cpp <- function(n = 1L, item_values = NULL, k = 3L, v = 1.0, threshold = 
     .Call(`_mrssm_rSSOIA_cpp`, n, item_values, k, v, threshold, t0, s, dt, max_time, batch_size)
 }
 
+rSSODA_cpp <- function(n = 1L, item_values = NULL, k = 3L, v = 1.0, threshold = 1.0, t0 = 0.2, tau = 10.0, s = 1.0, dt = 0.001, max_time = 1000.0, batch_size = 100L) {
+    .Call(`_mrssm_rSSODA_cpp`, n, item_values, k, v, threshold, t0, tau, s, dt, max_time, batch_size)
+}
+
+rPCOIA_cpp <- function(n = 1L, item_values = NULL, k = 3L, v = 1.0, threshold = 1.0, t0 = 0.2, s = 1.0, dt = 0.001, max_time = 1000.0, batch_size = 100L) {
+    .Call(`_mrssm_rPCOIA_cpp`, n, item_values, k, v, threshold, t0, s, dt, max_time, batch_size)
+}
+
+rPCODA_cpp <- function(n = 1L, item_values = NULL, k = 3L, v = 1.0, threshold = 1.0, t0 = 0.2, tau = 10.0, s = 1.0, dt = 0.001, max_time = 1000.0, batch_size = 100L) {
+    .Call(`_mrssm_rPCODA_cpp`, n, item_values, k, v, threshold, t0, tau, s, dt, max_time, batch_size)
+}
+
+rPSOIA_cpp <- function(n = 1L, item_values = NULL, k = 3L, v = 1.0, threshold = 1.0, t0 = 0.2, s = 1.0, dt = 0.001, max_time = 1000.0, batch_size = 100L) {
+    .Call(`_mrssm_rPSOIA_cpp`, n, item_values, k, v, threshold, t0, s, dt, max_time, batch_size)
+}
+
+rPSODA_cpp <- function(n = 1L, item_values = NULL, k = 3L, v = 1.0, threshold = 1.0, t0 = 0.2, tau = 10.0, s = 1.0, dt = 0.001, max_time = 1000.0, batch_size = 100L) {
+    .Call(`_mrssm_rPSODA_cpp`, n, item_values, k, v, threshold, t0, tau, s, dt, max_time, batch_size)
+}
+

@@ -71,11 +71,119 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rSSODA_cpp
+DataFrame rSSODA_cpp(int n, SEXP item_values, int k, double v, double threshold, double t0, double tau, double s, double dt, double max_time, int batch_size);
+RcppExport SEXP _mrssm_rSSODA_cpp(SEXP nSEXP, SEXP item_valuesSEXP, SEXP kSEXP, SEXP vSEXP, SEXP thresholdSEXP, SEXP t0SEXP, SEXP tauSEXP, SEXP sSEXP, SEXP dtSEXP, SEXP max_timeSEXP, SEXP batch_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type item_values(item_valuesSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type threshold(thresholdSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    Rcpp::traits::input_parameter< double >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< double >::type s(sSEXP);
+    Rcpp::traits::input_parameter< double >::type dt(dtSEXP);
+    Rcpp::traits::input_parameter< double >::type max_time(max_timeSEXP);
+    Rcpp::traits::input_parameter< int >::type batch_size(batch_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rSSODA_cpp(n, item_values, k, v, threshold, t0, tau, s, dt, max_time, batch_size));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rPCOIA_cpp
+DataFrame rPCOIA_cpp(int n, SEXP item_values, int k, double v, double threshold, double t0, double s, double dt, double max_time, int batch_size);
+RcppExport SEXP _mrssm_rPCOIA_cpp(SEXP nSEXP, SEXP item_valuesSEXP, SEXP kSEXP, SEXP vSEXP, SEXP thresholdSEXP, SEXP t0SEXP, SEXP sSEXP, SEXP dtSEXP, SEXP max_timeSEXP, SEXP batch_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type item_values(item_valuesSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type threshold(thresholdSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    Rcpp::traits::input_parameter< double >::type s(sSEXP);
+    Rcpp::traits::input_parameter< double >::type dt(dtSEXP);
+    Rcpp::traits::input_parameter< double >::type max_time(max_timeSEXP);
+    Rcpp::traits::input_parameter< int >::type batch_size(batch_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rPCOIA_cpp(n, item_values, k, v, threshold, t0, s, dt, max_time, batch_size));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rPCODA_cpp
+DataFrame rPCODA_cpp(int n, SEXP item_values, int k, double v, double threshold, double t0, double tau, double s, double dt, double max_time, int batch_size);
+RcppExport SEXP _mrssm_rPCODA_cpp(SEXP nSEXP, SEXP item_valuesSEXP, SEXP kSEXP, SEXP vSEXP, SEXP thresholdSEXP, SEXP t0SEXP, SEXP tauSEXP, SEXP sSEXP, SEXP dtSEXP, SEXP max_timeSEXP, SEXP batch_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type item_values(item_valuesSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type threshold(thresholdSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    Rcpp::traits::input_parameter< double >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< double >::type s(sSEXP);
+    Rcpp::traits::input_parameter< double >::type dt(dtSEXP);
+    Rcpp::traits::input_parameter< double >::type max_time(max_timeSEXP);
+    Rcpp::traits::input_parameter< int >::type batch_size(batch_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rPCODA_cpp(n, item_values, k, v, threshold, t0, tau, s, dt, max_time, batch_size));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rPSOIA_cpp
+DataFrame rPSOIA_cpp(int n, SEXP item_values, int k, double v, double threshold, double t0, double s, double dt, double max_time, int batch_size);
+RcppExport SEXP _mrssm_rPSOIA_cpp(SEXP nSEXP, SEXP item_valuesSEXP, SEXP kSEXP, SEXP vSEXP, SEXP thresholdSEXP, SEXP t0SEXP, SEXP sSEXP, SEXP dtSEXP, SEXP max_timeSEXP, SEXP batch_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type item_values(item_valuesSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type threshold(thresholdSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    Rcpp::traits::input_parameter< double >::type s(sSEXP);
+    Rcpp::traits::input_parameter< double >::type dt(dtSEXP);
+    Rcpp::traits::input_parameter< double >::type max_time(max_timeSEXP);
+    Rcpp::traits::input_parameter< int >::type batch_size(batch_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rPSOIA_cpp(n, item_values, k, v, threshold, t0, s, dt, max_time, batch_size));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rPSODA_cpp
+DataFrame rPSODA_cpp(int n, SEXP item_values, int k, double v, double threshold, double t0, double tau, double s, double dt, double max_time, int batch_size);
+RcppExport SEXP _mrssm_rPSODA_cpp(SEXP nSEXP, SEXP item_valuesSEXP, SEXP kSEXP, SEXP vSEXP, SEXP thresholdSEXP, SEXP t0SEXP, SEXP tauSEXP, SEXP sSEXP, SEXP dtSEXP, SEXP max_timeSEXP, SEXP batch_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type item_values(item_valuesSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< double >::type v(vSEXP);
+    Rcpp::traits::input_parameter< double >::type threshold(thresholdSEXP);
+    Rcpp::traits::input_parameter< double >::type t0(t0SEXP);
+    Rcpp::traits::input_parameter< double >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< double >::type s(sSEXP);
+    Rcpp::traits::input_parameter< double >::type dt(dtSEXP);
+    Rcpp::traits::input_parameter< double >::type max_time(max_timeSEXP);
+    Rcpp::traits::input_parameter< int >::type batch_size(batch_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rPSODA_cpp(n, item_values, k, v, threshold, t0, tau, s, dt, max_time, batch_size));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_mrssm_rSCOIA_cpp", (DL_FUNC) &_mrssm_rSCOIA_cpp, 10},
     {"_mrssm_rSCODA_cpp", (DL_FUNC) &_mrssm_rSCODA_cpp, 11},
     {"_mrssm_rSSOIA_cpp", (DL_FUNC) &_mrssm_rSSOIA_cpp, 10},
+    {"_mrssm_rSSODA_cpp", (DL_FUNC) &_mrssm_rSSODA_cpp, 11},
+    {"_mrssm_rPCOIA_cpp", (DL_FUNC) &_mrssm_rPCOIA_cpp, 10},
+    {"_mrssm_rPCODA_cpp", (DL_FUNC) &_mrssm_rPCODA_cpp, 11},
+    {"_mrssm_rPSOIA_cpp", (DL_FUNC) &_mrssm_rPSOIA_cpp, 10},
+    {"_mrssm_rPSODA_cpp", (DL_FUNC) &_mrssm_rPSODA_cpp, 11},
     {NULL, NULL, 0}
 };
 

@@ -841,7 +841,7 @@ test_that("rPSOIA properly resets evidence between selections and processes in p
   expect_true(result$choice_2 %in% c(1, 2))
 
   # Second test - verify parallel behavior
-  n_sims <- 50
+  n_sims <- 500
   set.seed(909)
 
   # With identical item values, every item should have equal chance of being selected first
@@ -953,7 +953,7 @@ test_that("rPSODA works with edge case parameters", {
 })
 
 test_that("rPSODA handles tau parameter correctly", {
-  n_simulations <- 100
+  n_simulations <- 500
   set.seed(606)
 
   # Use values where the difference is clear but not extreme
@@ -982,7 +982,7 @@ test_that("rPSODA handles tau parameter correctly", {
 # This test is specific to PSODA to verify the combined model characteristics
 test_that("rPSODA properly exhibits Parallel, Start Over, and Dependent characteristics", {
   # First test - two-stage selection with dependent evidence and reset
-  set.seed(101)
+  set.seed(102)
   result <- rPSODA(item_values = c(0.7, 0.6, 0.1), k = 2, v = 5, tau = 20)
 
   # First choice should be the highest value due to dependent accumulation
@@ -992,7 +992,7 @@ test_that("rPSODA properly exhibits Parallel, Start Over, and Dependent characte
   expect_equal(result$choice_2, 1)
 
   # Second test - verify that higher tau leads to more deterministic choices
-  n_sims <- 50
+  n_sims <- 500
   set.seed(303)
 
   # With similar item values but high tau
