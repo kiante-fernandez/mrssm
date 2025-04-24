@@ -162,127 +162,138 @@ rSCODA <- function(n = 1, item_values = NULL, k = 3, v = 1, threshold = 1,
 #' @export
 rSSOIA <- function(n = 1, item_values = NULL, k = 3, v = 1, threshold = 1,
                    t0 = 0.2, s = 1.0, dt = 0.001, max_time = 1000) {
-  # Validate n
-  if(!is.numeric(n) || n < 1 || n != round(n)) {
-    stop("n must be a positive integer")
-  }
-
-  # Process item_values based on what's provided
-  if (is.null(item_values)) {
-    # Generate random values for each trial
-    n_items_per_trial <- 4  # Default number of items
-    all_item_values <- matrix(runif(n * n_items_per_trial, min = 0.01, max = 1.0),
-                              nrow = n, ncol = n_items_per_trial)
-    warning("Item values not provided. Generated random values for each trial.")
-  } else if (is.vector(item_values)) {
-    # Same item values for all trials
-    n_items_per_trial <- length(item_values)
-    all_item_values <- matrix(rep(item_values, n), nrow = n, byrow = TRUE)
-  } else if (is.matrix(item_values) || is.data.frame(item_values)) {
-    # Matrix/data.frame with different values for each trial
-    if (nrow(item_values) != n) {
-      stop(paste0("Number of rows in item_values (", nrow(item_values),
-                  ") must match number of trials (", n, ")"))
-    }
-    all_item_values <- as.matrix(item_values)
-    n_items_per_trial <- ncol(all_item_values)
-  } else {
-    stop("item_values must be NULL, a vector, a matrix, or a data frame")
-  }
-
-  # Check if there are enough items to select k
-  if (k > n_items_per_trial) {
-    stop(paste0("Cannot select ", k, " items from a set of ", n_items_per_trial, " items."))
-  }
-
-  # Pre-allocate results data frame
-  col_names <- c(
-    paste0("choice_", 1:k),
-    paste0("rt_", 1:k),
-    paste0("item_value_", 0:(n_items_per_trial-1))
-  )
-
-  results <- matrix(NA_real_, nrow = n, ncol = length(col_names))
-  colnames(results) <- col_names
-  results <- as.data.frame(results)
-
-  # Simulate n trials
-  for (trial in 1:n) {
-    # Get item values for this trial
-    trial_item_values <- all_item_values[trial, ]
-
-    selections <- numeric(k)
-    rts <- numeric(k)
-
-    # Initialize tracking variables
-    remaining_items <- 1:n_items_per_trial
-    total_time <- 0  # Cumulative time across all selections
-    timeout <- FALSE
-
-    # Make k selections
-    for (selection in 1:k) {
-      # Reset evidence at the start of each selection
-      evidence <- numeric(n_items_per_trial)
-      time <- 0  # Time for this selection
-
-      # Accumulate evidence until threshold or timeout
-      while (time < max_time) {
-        time <- time + dt
-
-        # Compute drift rates for remaining items
-        drifts <- numeric(n_items_per_trial)
-        drifts[remaining_items] <- v * trial_item_values[remaining_items]
-
-        # Add noise component to remaining items
-        noise <- s * sqrt(dt) * rnorm(n_items_per_trial)
-
-        # Update evidence for remaining items only
-        evidence[remaining_items] <- evidence[remaining_items] +
-          (drifts[remaining_items] * dt) +
-          noise[remaining_items]
-
-        # Check if any remaining item crossed threshold
-        if (any(evidence[remaining_items] >= threshold)) {
-          # Find item with highest evidence
-          winner_idx <- which.max(evidence[remaining_items])
-          winner <- remaining_items[winner_idx]
-
-          # Record selection and timing
-          selections[selection] <- winner
-          total_time <- total_time + time
-          rts[selection] <- total_time  # Raw RT without non-decision time
-
-          # Remove winner from remaining items
-          remaining_items <- remaining_items[remaining_items != winner]
-
-          break  # Exit this selection
-        }
-      }
-
-      # Check for timeout during this selection
-      if (time >= max_time) {
-        timeout <- TRUE
-        break
-      }
-    }
-
-    # Store results if no timeout occurred
-    if (!timeout) {
-      # Add non-decision time (t0) once after all selections are made
-      rts <- rts + t0
-
-      # Store choices and RTs in the result (0-indexed for choices)
-      results[trial, paste0("choice_", 1:k)] <- selections - 1  # Convert to 0-indexed
-      results[trial, paste0("rt_", 1:k)] <- rts
-    }
-
-    # Always add item values to the result
-    for (i in 1:n_items_per_trial) {
-      results[trial, paste0("item_value_", i-1)] <- trial_item_values[i]
-    }
-  }
-
-  return(results)
+  # Call the C++ implementation
+  return(rSSOIA_cpp(n = n,
+                    item_values = item_values,
+                    k = k,
+                    v = v,
+                    threshold = threshold,
+                    t0 = t0,
+                    s = s,
+                    dt = dt,
+                    max_time = max_time,
+                    batch_size = 100))
+  # # Validate n
+  # if(!is.numeric(n) || n < 1 || n != round(n)) {
+  #   stop("n must be a positive integer")
+  # }
+  #
+  # # Process item_values based on what's provided
+  # if (is.null(item_values)) {
+  #   # Generate random values for each trial
+  #   n_items_per_trial <- 4  # Default number of items
+  #   all_item_values <- matrix(runif(n * n_items_per_trial, min = 0.01, max = 1.0),
+  #                             nrow = n, ncol = n_items_per_trial)
+  #   warning("Item values not provided. Generated random values for each trial.")
+  # } else if (is.vector(item_values)) {
+  #   # Same item values for all trials
+  #   n_items_per_trial <- length(item_values)
+  #   all_item_values <- matrix(rep(item_values, n), nrow = n, byrow = TRUE)
+  # } else if (is.matrix(item_values) || is.data.frame(item_values)) {
+  #   # Matrix/data.frame with different values for each trial
+  #   if (nrow(item_values) != n) {
+  #     stop(paste0("Number of rows in item_values (", nrow(item_values),
+  #                 ") must match number of trials (", n, ")"))
+  #   }
+  #   all_item_values <- as.matrix(item_values)
+  #   n_items_per_trial <- ncol(all_item_values)
+  # } else {
+  #   stop("item_values must be NULL, a vector, a matrix, or a data frame")
+  # }
+  #
+  # # Check if there are enough items to select k
+  # if (k > n_items_per_trial) {
+  #   stop(paste0("Cannot select ", k, " items from a set of ", n_items_per_trial, " items."))
+  # }
+  #
+  # # Pre-allocate results data frame
+  # col_names <- c(
+  #   paste0("choice_", 1:k),
+  #   paste0("rt_", 1:k),
+  #   paste0("item_value_", 0:(n_items_per_trial-1))
+  # )
+  #
+  # results <- matrix(NA_real_, nrow = n, ncol = length(col_names))
+  # colnames(results) <- col_names
+  # results <- as.data.frame(results)
+  #
+  # # Simulate n trials
+  # for (trial in 1:n) {
+  #   # Get item values for this trial
+  #   trial_item_values <- all_item_values[trial, ]
+  #
+  #   selections <- numeric(k)
+  #   rts <- numeric(k)
+  #
+  #   # Initialize tracking variables
+  #   remaining_items <- 1:n_items_per_trial
+  #   total_time <- 0  # Cumulative time across all selections
+  #   timeout <- FALSE
+  #
+  #   # Make k selections
+  #   for (selection in 1:k) {
+  #     # Reset evidence at the start of each selection
+  #     evidence <- numeric(n_items_per_trial)
+  #     time <- 0  # Time for this selection
+  #
+  #     # Accumulate evidence until threshold or timeout
+  #     while (time < max_time) {
+  #       time <- time + dt
+  #
+  #       # Compute drift rates for remaining items
+  #       drifts <- numeric(n_items_per_trial)
+  #       drifts[remaining_items] <- v * trial_item_values[remaining_items]
+  #
+  #       # Add noise component to remaining items
+  #       noise <- s * sqrt(dt) * rnorm(n_items_per_trial)
+  #
+  #       # Update evidence for remaining items only
+  #       evidence[remaining_items] <- evidence[remaining_items] +
+  #         (drifts[remaining_items] * dt) +
+  #         noise[remaining_items]
+  #
+  #       # Check if any remaining item crossed threshold
+  #       if (any(evidence[remaining_items] >= threshold)) {
+  #         # Find item with highest evidence
+  #         winner_idx <- which.max(evidence[remaining_items])
+  #         winner <- remaining_items[winner_idx]
+  #
+  #         # Record selection and timing
+  #         selections[selection] <- winner
+  #         total_time <- total_time + time
+  #         rts[selection] <- total_time  # Raw RT without non-decision time
+  #
+  #         # Remove winner from remaining items
+  #         remaining_items <- remaining_items[remaining_items != winner]
+  #
+  #         break  # Exit this selection
+  #       }
+  #     }
+  #
+  #     # Check for timeout during this selection
+  #     if (time >= max_time) {
+  #       timeout <- TRUE
+  #       break
+  #     }
+  #   }
+  #
+  #   # Store results if no timeout occurred
+  #   if (!timeout) {
+  #     # Add non-decision time (t0) once after all selections are made
+  #     rts <- rts + t0
+  #
+  #     # Store choices and RTs in the result (0-indexed for choices)
+  #     results[trial, paste0("choice_", 1:k)] <- selections - 1  # Convert to 0-indexed
+  #     results[trial, paste0("rt_", 1:k)] <- rts
+  #   }
+  #
+  #   # Always add item values to the result
+  #   for (i in 1:n_items_per_trial) {
+  #     results[trial, paste0("item_value_", i-1)] <- trial_item_values[i]
+  #   }
+  # }
+  #
+  # return(results)
 }
 
 #' Sequential Start Over with Dependent Accumulation (SSODA)
