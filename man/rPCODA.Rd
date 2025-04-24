@@ -31,7 +31,7 @@ rPCODA(
 
 \item{threshold}{Evidence threshold for selection (default: 1)}
 
-\item{t0}{Non-decision time added to reaction times (default: 0.2)}
+\item{t0}{Non-decision time added to reaction time (default: 0.2)}
 
 \item{tau}{Temperature parameter for sigmoid transformation (default: 10)}
 

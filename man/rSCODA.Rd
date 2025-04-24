@@ -35,7 +35,7 @@ rSCODA(
 
 \item{tau}{Temperature parameter for sigmoid transformation (default: 10)}
 
-\item{s}{Noise parameter for evidence accumulation (default: 0.1)}
+\item{s}{Noise parameter for evidence accumulation (default: 1.0)}
 
 \item{dt}{Time step for simulation (default: 0.01)}
 

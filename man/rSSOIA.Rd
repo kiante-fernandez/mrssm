@@ -32,7 +32,7 @@ rSSOIA(
 
 \item{t0}{Non-decision time added to reaction times, applied once after all selections (default: 0.2)}
 
-\item{s}{Noise parameter for evidence accumulation (default: 1)}
+\item{s}{Noise parameter for evidence accumulation (default: 1.0)}
 
 \item{dt}{Time step for simulation (default: 0.001)}
 
