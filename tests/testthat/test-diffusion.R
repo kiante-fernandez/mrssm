@@ -1,10 +1,5 @@
-# Four trials of choosing 3 of 4 items. The drift rate of an item is its
-# value times a scaler that differs between the three selections.
-values <- rbind(c(.9, .6, .4, .2), c(.3, .8, .5, .7),
-                c(.55, .45, .95, .15), c(.25, .35, .65, .85))
-response <- rbind(c(1, 2, 3), c(2, 4, 1), c(3, 1, 4), c(4, 3, 2))
-rt <- rbind(c(.62, .95, 1.40), c(.71, .88, 1.93),
-            c(.55, 1.20, 2.60), c(.80, .81, 1.10))
+# The drift rate of an item is its value times a scaler that differs between
+# the three selections.
 v <- lapply(1:4, function(i) outer(values[, i], c(1.7, 1.2, 2.3)))
 d <- function(gamma = 0, rt. = rt, v. = v) {
   dMRRDM(rt., response, A = 0, b = 1.4, t0 = 0.25, v = v., gamma = gamma,
@@ -57,12 +52,10 @@ test_that("competition lowers a drift rate by the best racing competitor", {
 test_that("rMRRDM draws from the density when the drift rates change", {
   set.seed(1)
   n <- 2e5
-  base <- list(matrix(c(1.6, 1.0), 1), matrix(c(1.1, 1.4), 1),
-               matrix(c(0.7, 0.9), 1))
-  sim <- rMRRDM(n, k = 2, A = 0, b = 1.2, t0 = 0.2, v = base, gamma = 0.5,
-                silent = TRUE)
+  sim <- rMRRDM(n, k = 2, A = 0, b = 1.2, t0 = 0.2, v = v_changing,
+                gamma = 0.5, silent = TRUE)
   p <- window(function(rt, response) {
-    dMRRDM(rt, response, A = 0, b = 1.2, t0 = 0.2, v = base, gamma = 0.5,
+    dMRRDM(rt, response, A = 0, b = 1.2, t0 = 0.2, v = v_changing, gamma = 0.5,
            silent = TRUE)
   }, rel.tol = 1e-4)
   expect_close(hit(sim), p, n)

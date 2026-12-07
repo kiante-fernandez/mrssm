@@ -71,8 +71,8 @@ selected <- function(response, n_v) {
 
 # Density of each trial. pdf and cdf are those of one accumulator, such as
 # rtdists::dwald and pwald.
-mr_race <- function(rt, response, pars, drift, pdf, cdf, st0 = 0,
-                    reset = NULL, silent = FALSE) {
+mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
+                    silent) {
   data <- trials(rt, response)
   nn <- nrow(data$rt)
   pars <- race_pars(pars, drift, nn, silent)
@@ -171,7 +171,7 @@ with_st0 <- function(density, rt, st0) {
 }
 
 # The data frame the r functions return.
-race_frame <- function(rt, response, st0 = 0) {
+race_frame <- function(rt, response, st0) {
   k <- ncol(rt)
   rt <- rt + stats::runif(nrow(rt), 0, rep(st0, length.out = nrow(rt)))
   out <- data.frame(rt, response)
@@ -180,7 +180,7 @@ race_frame <- function(rt, response, st0 = 0) {
 }
 
 # The first k finishers; a selection that never happens is NA.
-first_k <- function(rt, k, st0 = 0) {
+first_k <- function(rt, k, st0) {
   nn <- nrow(rt)
   n_v <- ncol(rt)
   check_k(k, n_v)

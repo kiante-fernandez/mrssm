@@ -7,8 +7,9 @@ Authors@R:
 Description: Density and random generation functions for multi-response
     sequential sampling models, in which several of the alternatives are
     selected in order and each selection has a response time. The models are
-    races between accumulators, one per alternative, starting with the
-    multi-response racing diffusion model.
+    races between accumulators, one per alternative: the multi-response
+    racing diffusion model and the multi-response linear ballistic
+    accumulator.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

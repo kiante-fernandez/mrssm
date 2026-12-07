@@ -1,3 +1,15 @@
+# Four trials of choosing 3 of 4 items with these values.
+values <- rbind(c(.9, .6, .4, .2), c(.3, .8, .5, .7),
+                c(.55, .45, .95, .15), c(.25, .35, .65, .85))
+response <- rbind(c(1, 2, 3), c(2, 4, 1), c(3, 1, 4), c(4, 3, 2))
+rt <- rbind(c(.62, .95, 1.40), c(.71, .88, 1.93),
+            c(.55, 1.20, 2.60), c(.80, .81, 1.10))
+
+# Three accumulators: drift rates, and drift rates for each of two selections.
+v3 <- c(1.2, 0.8, 0.5)
+v_changing <- list(matrix(c(1.6, 1.0), 1), matrix(c(1.1, 1.4), 1),
+                 matrix(c(0.7, 0.9), 1))
+
 # Probability that accumulator 1 is selected first, by RT `by`, and accumulator
 # 2 second, within `within` seconds: in simulated trials (hit) and from a
 # density(rt, response) integrated over the two RTs (window).

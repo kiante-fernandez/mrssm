@@ -1,9 +1,6 @@
-v3 <- c(1.2, 0.8, 0.5)
-# three trials of two selections
+# Three trials of two selections among three accumulators.
 rt <- rbind(c(.62, .95), c(.71, .88), c(.55, 1.20))
 response <- rbind(c(1, 2), c(2, 3), c(3, 1))
-changing <- list(matrix(c(1.6, 1.0), 1), matrix(c(1.1, 1.4), 1),
-                 matrix(c(0.7, 0.9), 1))
 
 test_that("with one selection st0 is that of rtdists", {
   set.seed(1)
@@ -44,7 +41,7 @@ test_that("st0 averages the density over earlier RTs", {
   expect_equal(stationary(rt, response, st0 = 0.3), average(stationary),
                tolerance = 1e-6)
   competing <- function(rt, response, ...) {
-    dMRRDM(rt, response, A = 0, b = 1.1, t0 = 0.2, v = changing, gamma = 0.5,
+    dMRRDM(rt, response, A = 0, b = 1.1, t0 = 0.2, v = v_changing, gamma = 0.5,
            silent = TRUE, ...)
   }
   expect_equal(competing(rt, response, st0 = 0.3), average(competing),
@@ -87,7 +84,7 @@ test_that("a reset makes each selection a new race from the reset value", {
   # one trial at a time gives the same, with a threshold per accumulator
   d <- function(rt, response) {
     dMRRDM(rt, response, A = 0, b = list(1.1, 1.3, 0.9), t0 = 0.2,
-           v = changing, gamma = 0.5, reset = 0.3, silent = TRUE)
+           v = v_changing, gamma = 0.5, reset = 0.3, silent = TRUE)
   }
   expect_equal(
     vapply(1:3, function(i) {
@@ -107,10 +104,10 @@ test_that("a reset makes each selection a new race from the reset value", {
 test_that("the simulators draw from the density of a race that resets", {
   set.seed(1)
   n <- 2e5
-  sim <- rMRRDM(n, k = 2, A = 0, b = 1.1, t0 = 0.2, v = changing,
+  sim <- rMRRDM(n, k = 2, A = 0, b = 1.1, t0 = 0.2, v = v_changing,
                 gamma = 0.5, reset = 0.3, silent = TRUE)
   p <- window(function(rt, response) {
-    dMRRDM(rt, response, A = 0, b = 1.1, t0 = 0.2, v = changing, gamma = 0.5,
+    dMRRDM(rt, response, A = 0, b = 1.1, t0 = 0.2, v = v_changing, gamma = 0.5,
            reset = 0.3, silent = TRUE)
   })
   expect_close(hit(sim), p, n)

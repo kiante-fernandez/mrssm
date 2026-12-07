@@ -1,11 +1,5 @@
-# Four trials of choosing 3 of 4 items, with drift rate 1.7 x value.
-values <- rbind(c(.9, .6, .4, .2), c(.3, .8, .5, .7),
-                c(.55, .45, .95, .15), c(.25, .35, .65, .85))
-response <- rbind(c(1, 2, 3), c(2, 4, 1), c(3, 1, 4), c(4, 3, 2))
-rt <- rbind(c(.62, .95, 1.40), c(.71, .88, 1.93),
-            c(.55, 1.20, 2.60), c(.80, .81, 1.10))
+# The drift rate of an item is 1.7 times its value.
 v_trial <- lapply(1:4, function(i) 1.7 * values[, i])
-v3 <- c(1.2, 0.8, 0.5)
 
 test_that("dMRRDM equals the closed-form likelihood of the choose_k code", {
   # reference values from the choose_k analysis code (b = 1.4, t0 = 0.25)
