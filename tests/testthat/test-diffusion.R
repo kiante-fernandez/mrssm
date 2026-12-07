@@ -20,8 +20,7 @@ test_that("dMRRDM equals the quadrature likelihood of the choose_k code", {
 
 test_that("drift rates that do not change give the closed-form density", {
   same <- lapply(1:4, function(i) outer(1.7 * values[, i], c(1, 1, 1)))
-  closed <- dMRRDM(rt, response, A = 0, b = 1.4, t0 = 0.25,
-                   v = lapply(1:4, function(i) 1.7 * values[, i]),
+  closed <- dMRRDM(rt, response, A = 0, b = 1.4, t0 = 0.25, v = v_trial,
                    silent = TRUE)
   expect_equal(d(v. = same), closed, tolerance = 1e-4)
   # one row for all trials, and one gamma per selection

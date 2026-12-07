@@ -4,6 +4,8 @@ values <- rbind(c(.9, .6, .4, .2), c(.3, .8, .5, .7),
 response <- rbind(c(1, 2, 3), c(2, 4, 1), c(3, 1, 4), c(4, 3, 2))
 rt <- rbind(c(.62, .95, 1.40), c(.71, .88, 1.93),
             c(.55, 1.20, 2.60), c(.80, .81, 1.10))
+# The drift rate of an item is 1.7 times its value.
+v_trial <- lapply(1:4, function(i) 1.7 * values[, i])
 
 # Three accumulators: drift rates, and drift rates for each of two selections.
 v3 <- c(1.2, 0.8, 0.5)

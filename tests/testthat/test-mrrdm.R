@@ -1,6 +1,3 @@
-# The drift rate of an item is 1.7 times its value.
-v_trial <- lapply(1:4, function(i) 1.7 * values[, i])
-
 test_that("dMRRDM equals the closed-form likelihood of the choose_k code", {
   # reference values from the choose_k analysis code (b = 1.4, t0 = 0.25)
   stored <- c(-1.7239796915, -2.8394661592, -4.2436989126, -1.3366377626)
