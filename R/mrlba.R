@@ -86,7 +86,6 @@
 #' @name MRLBA
 NULL
 
-# The drift rate parameters in ... for a distribution, checked as in rtdists.
 lba_dots <- function(dots, distribution) {
   if (is.null(names(dots)) || any(names(dots) == "")) {
     stop("... arguments need to be named.", call. = FALSE)
@@ -105,7 +104,6 @@ lba_dots <- function(dots, distribution) {
          "distribution = \"", distribution, "\"", call. = FALSE)
   }
   # rtdists ignores other arguments in ...; here that would hide a mistake
-  # such as passing gamma, which only the MR-RDM has
   unused <- setdiff(names(dots), c(need, "scale_v"))
   if (length(unused) > 0) {
     stop("unused argument", if (length(unused) > 1) "s", ": ",
@@ -139,19 +137,15 @@ rMRLBA <- function(n, k, A, b, t0, ..., st0 = 0, reset = NULL,
   dots <- lba_dots(list(...), distribution)
   pars <- race_pars(c(list(A = A, b = b, t0 = t0), dots),
                     drift = names(dots), nn = n, silent = silent)
-  if (any(pars$b < pars$A)) {
-    stop("b cannot be smaller than A!", call. = FALSE)
-  }
   len <- length(pars$A)
-  # the decision time of every accumulator: it starts uniformly in [0, A],
-  # or at start, and rises at a newly drawn drift rate
+  # start uniform in [0, A] (or at start), rising at a new drift rate
   draw <- function(start = stats::runif(len, 0, pars$A)) {
     drift <- switch(
       distribution,
       norm = if (isFALSE(args.dist$posdrift)) {
         stats::rnorm(len, pars$mean_v, pars$sd_v)
       } else {
-        # normal distribution truncated at 0, through its upper tail
+        # truncated at 0, drawn through the upper tail
         above <- stats::pnorm(0, pars$mean_v, pars$sd_v, lower.tail = FALSE)
         stats::qnorm(stats::runif(len) * above, pars$mean_v, pars$sd_v,
                      lower.tail = FALSE)
@@ -163,12 +157,5 @@ rMRLBA <- function(n, k, A, b, t0, ..., st0 = 0, reset = NULL,
     # as in rtdists, a drift rate that is not positive never finishes
     matrix((pars$b - start) / pmax(drift, 0), n)
   }
-  if (is.null(reset)) {
-    return(first_k(draw() + pars$t0, k, st0))
-  }
-  reset <- reset_matrix(reset, pars)
-  sim <- select_k(n, k, ncol(reset), function(i, racing) {
-    if (i == 1) draw() else draw(reset)
-  })
-  race_frame(sim$rt + pars$t0[, 1], sim$response, st0)
+  race_sim(n, k, pars, draw, st0, reset)
 }

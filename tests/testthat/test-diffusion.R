@@ -12,8 +12,7 @@ d <- function(gamma = 0, rt. = rt, v. = v) {
 }
 
 test_that("dMRRDM equals the quadrature likelihood of the choose_k code", {
-  # trial_log_likelihood() and, for gamma, trial_ll_drifts() with the HYB and
-  # DEPLIN drifts of choose_k (core/mrssm_likelihood.R, mrssm_accounts.R)
+  # reference values from the choose_k analysis code, for gamma = 0, 0.4, 1
   stored <- list(
     c(-1.7519891494, -3.0524385911, -4.4115691119, -1.2634544637),
     c(-2.3865724578, -3.6517313089, -5.0110573371, -2.2890479605),
@@ -62,21 +61,11 @@ test_that("rMRRDM draws from the density when the drift rates change", {
                matrix(c(0.7, 0.9), 1))
   sim <- rMRRDM(n, k = 2, A = 0, b = 1.2, t0 = 0.2, v = base, gamma = 0.5,
                 silent = TRUE)
-  # probability that accumulator 1 is selected first, by RT 0.9, and
-  # accumulator 2 second, within 0.6 s: the density integrated over the RTs
-  f <- function(rt_1, rt_2) {
-    dMRRDM(cbind(rt_1, rt_2), cbind(rep(1, length(rt_2)), 2), A = 0, b = 1.2,
-           t0 = 0.2, v = base, gamma = 0.5, silent = TRUE)
-  }
-  inner <- function(rt_1) {
-    vapply(rt_1, function(x) {
-      integrate(function(y) f(x, y), x, x + 0.6, rel.tol = 1e-4)$value
-    }, 0)
-  }
-  p <- integrate(inner, 0.2, 0.9, rel.tol = 1e-4)$value
-  hit <- sim$response_1 == 1 & sim$response_2 == 2 & sim$rt_1 <= 0.9 &
-    sim$rt_2 - sim$rt_1 <= 0.6
-  expect_lt(abs(mean(hit) - p), 4 * sqrt(p * (1 - p) / n))
+  p <- window(function(rt, response) {
+    dMRRDM(rt, response, A = 0, b = 1.2, t0 = 0.2, v = base, gamma = 0.5,
+           silent = TRUE)
+  }, rel.tol = 1e-4)
+  expect_close(hit(sim), p, n)
 })
 
 test_that("a race that stops early leaves the later selections NA", {

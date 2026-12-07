@@ -1,14 +1,7 @@
-# The racing diffusion model when the drift rates change from one selection
-# to the next: v has a drift rate per selection, or the racing accumulators
-# compete (gamma is not 0). Each accumulator that is still racing carries its
-# position into the next selection, so the density of a trial needs the
-# distribution of that position. The accumulators start at 0, and positions,
-# thresholds and drift rates are in units of the diffusion constant s.
+# Racing diffusion with drift rates that change between selections.
+# Accumulators start at 0; everything is in units of s.
 
-# Base drift rates as a trials x accumulators x selections array. v is a
-# vector with one drift rate per accumulator, or a list with one element per
-# accumulator: a vector of trialwise drift rates, or a matrix with one row
-# per trial and one column per selection.
+# Base drift rates as a trials x accumulators x selections array.
 drift_array <- function(v, nn, k) {
   if (!is.list(v)) {
     v <- as.list(v)
@@ -32,10 +25,7 @@ drift_array <- function(v, nn, k) {
   out
 }
 
-# Drift rates of one selection (trials x accumulators): the base drift rate of
-# each racing accumulator minus gamma times the highest base drift rate among
-# the other racing accumulators. An accumulator without a competitor keeps
-# its base drift rate.
+# Base drift rate minus gamma times the best other racing accumulator's.
 compete <- function(base, racing, gamma) {
   if (gamma == 0) {
     return(base)
@@ -50,18 +40,7 @@ compete <- function(base, racing, gamma) {
   base - gamma * best_other
 }
 
-# gamma for each selection, from one value or one value per selection.
-gamma_per_selection <- function(gamma, k) {
-  if (!is.numeric(gamma) || !length(gamma) %in% c(1, k)) {
-    stop("gamma needs to be one value, or one value per selection.",
-         call. = FALSE)
-  }
-  rep(gamma, length.out = k)
-}
-
-# First-passage density and survival at time t of a diffusion with drift v
-# that starts at x0 and is absorbed at b. They hold for a drift of either
-# sign.
+# First passage from x0 to b at time t, for a drift of either sign.
 wald_pdf_from <- function(t, x0, b, v) {
   d <- b - x0
   d / sqrt(2 * pi * t^3) * exp(-(d - v * t)^2 / (2 * t))
@@ -73,28 +52,29 @@ wald_surv_from <- function(t, x0, b, v) {
   stats::pnorm((d - v * t) / sqrt(t)) - exp(2 * v * d + lower)
 }
 
-# Density of the position x at time t of a diffusion with drift v that
-# started at x0 and has not reached b (method of images). It integrates to
-# the survival probability.
+# Position at time t of a diffusion from x0 that has not reached b.
 position_density <- function(x, t, x0, b, v) {
   stats::dnorm(x, x0 + v * t, sqrt(t)) -
     exp(2 * v * (b - x0)) * stats::dnorm(x, 2 * b - x0 + v * t, sqrt(t))
 }
 
-# Positions are integrated by Gauss-Legendre quadrature from QUAD_LOWER (in
-# units of s) to just below the threshold.
-# ponytail: fixed order and lower limit, as in the choose_k analysis code;
-# make them arguments if a fit needs more accuracy (very short times between
-# selections, thresholds far above 10)
+# The diffusion from 0 in the form the race level takes an accumulator.
+diffusion_pdf <- function(rt, A, b, t0, v) {
+  t <- rt - t0
+  ifelse(t > 0, wald_pdf_from(pmax(t, 0), 0, b, v), 0)
+}
+
+diffusion_cdf <- function(rt, A, b, t0, v) {
+  t <- rt - t0
+  ifelse(t > 0, 1 - wald_surv_from(pmax(t, 0), 0, b, v), 0)
+}
+
+# ponytail: fixed quadrature order and lower limit; make them arguments if a
+# fit needs more accuracy (selections milliseconds apart, thresholds > 10)
 QUAD_ORDER <- 100
 QUAD_LOWER <- -10
 
-# Density of one trial.
-#   gap:      time of each selection since the one before (length k)
-#   response: accumulator selected at each time
-#   drift:    drift rates, selections x accumulators
-#   b:        threshold of each accumulator
-#   quad:     nodes and weights of the quadrature on [-1, 1]
+# Density of one trial; drift is selections x accumulators.
 diffusion_trial <- function(gap, response, drift, b, quad) {
   k <- length(gap)
   half <- (b - 1e-6 - QUAD_LOWER) / 2
@@ -102,8 +82,7 @@ diffusion_trial <- function(gap, response, drift, b, quad) {
   weights <- outer(quad$weights, half)
 
   racing <- rep(TRUE, length(b))
-  # density of the position of each racing accumulator, at its nodes, given
-  # that it has not finished (from the second selection on)
+  # position density of each racing accumulator, given it has not finished
   position <- vector("list", length(b))
   out <- 1
   for (i in seq_len(k)) {
@@ -144,10 +123,7 @@ diffusion_trial <- function(gap, response, drift, b, quad) {
   out
 }
 
-# The parameters for nn trials of k selections: thresholds and reset values
-# in units of s (trials x accumulators), t0 (one per trial), base drift rates
-# in units of s (trials x accumulators x selections) and gamma (one per
-# selection). A is restricted, see dMRRDM().
+# Parameters in units of s.
 changing_pars <- function(A, b, t0, v, s, gamma, reset, nn, k, silent) {
   check_t0(t0)
   n_v <- length(v)
@@ -161,15 +137,18 @@ changing_pars <- function(A, b, t0, v, s, gamma, reset, nn, k, silent) {
     stop("A needs to be 0 if the drift rates change between selections.",
          call. = FALSE)
   }
+  if (!is.numeric(gamma) || !length(gamma) %in% c(1, k)) {
+    stop("gamma needs to be one value, or one value per selection.",
+         call. = FALSE)
+  }
   if (!is.null(reset)) {
     reset <- reset_matrix(reset, pars) / pars$s
   }
   list(b = pars$b / pars$s, t0 = pars$t0[, 1], n_v = n_v, reset = reset,
        v = drift_array(v, nn, k) / as.vector(pars$s),
-       gamma = gamma_per_selection(gamma, k))
+       gamma = rep(gamma, length.out = k))
 }
 
-# Density of each trial.
 diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma, reset,
                            silent) {
   data <- trials(rt, response)
@@ -188,44 +167,20 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma, reset,
     drift[, , j] <- compete(matrix(pars$v[, , j], nn), racing, pars$gamma[j])
     racing[cbind(seq_len(nn), response[, j])] <- FALSE
   }
-  # time of each selection since the one before, for the trials in rows i
-  gaps <- function(rt, i) {
-    time <- rt - pars$t0[i]
-    time - cbind(0, time[, -k, drop = FALSE])
-  }
-
   if (!is.null(reset)) {
-    # each selection is a new race from the reset values: a closed form
-    density <- function(rt, i) {
-      gap <- gaps(rt, i)
-      zero <- rowSums(gap <= 0, na.rm = TRUE) > 0
-      gap[zero, ] <- NA
-      row <- seq_along(i)
-      on <- matrix(TRUE, length(i), n_v)
-      out <- 1
-      for (j in seq_len(k)) {
-        start <- if (j == 1) 0 * pars$b[i, , drop = FALSE] else pars$reset[i, ]
-        start <- matrix(start, length(i), n_v)
-        v <- matrix(drift[i, , j], length(i), n_v)
-        acc <- cbind(row, response[i, j])
-        out <- out * wald_pdf_from(gap[, j], start[acc], pars$b[i, ][acc],
-                                   v[acc])
-        on[acc] <- FALSE
-        surv <- wald_surv_from(gap[, j], start, pars$b[i, , drop = FALSE], v)
-        surv[!on] <- 1
-        for (col in seq_len(n_v)) {
-          out <- out * surv[, col]
-        }
-      }
-      out[zero] <- 0
-      out
-    }
+    density <- reset_density(
+      response,
+      list(A = 0 * pars$b, b = pars$b, t0 = matrix(pars$t0, nn, n_v),
+           v = drift),
+      pars$reset, diffusion_pdf, diffusion_cdf
+    )
     return(with_st0(density, rt, st0))
   }
 
   quad <- statmod::gauss.quad(QUAD_ORDER, kind = "legendre")
   density <- function(rt, i) {
-    gap <- gaps(rt, i)
+    time <- rt - pars$t0[i]
+    gap <- time - cbind(0, time[, -k, drop = FALSE])
     vapply(seq_along(i), function(row) {
       if (gap[row, 1] <= 0) {
         return(0)
@@ -248,9 +203,7 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma, reset,
   out
 }
 
-# Positions at time t of diffusions with drift v that started at x0 and have
-# stayed below b: draw the position of a free diffusion and keep it with the
-# probability that the path to it stayed below b.
+# Position of a free diffusion, kept with the chance its path stayed below b.
 r_position <- function(t, x0, b, v) {
   out <- numeric(length(x0))
   todo <- seq_along(x0)
@@ -265,9 +218,7 @@ r_position <- function(t, x0, b, v) {
   out
 }
 
-# Random trials. Each selection is exact: the racing accumulators draw their
-# finishing times from where they are, the first one is selected, and the
-# others are reset, or draw the position they have reached without finishing.
+# Exact: finishing times are drawn from where each accumulator is.
 r_diffusion_race <- function(n, k, A, b, t0, v, s, st0, gamma, reset,
                              silent) {
   check_k(k, length(v))

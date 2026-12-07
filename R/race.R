@@ -1,20 +1,7 @@
-# Race level of the multi-response models, shared by every accumulator
-# family. Nothing here is exported. mr_race() is the race equation of rtdists
-# (n1PDF) for k selections, for accumulators that keep racing unchanged after
-# a selection or that are reset by it. The arguments follow rtdists:
-#   - drift parameters (v for the racing diffusion model): a vector with one
-#     value per accumulator, or a list with one vector per accumulator when
-#     the values differ between trials;
-#   - the other parameters (A, b, s): a vector of trialwise values that all
-#     accumulators share, or a list with one such vector per accumulator.
-# Unlike rtdists, t0 is never per accumulator: a trial has one non-decision
-# time, added once to all of its RTs.
-# As in rtdists, nn is the number of trials and n_v the number of
-# accumulators.
+# Race level shared by all accumulator families (internal). Parameters are
+# given as in rtdists; nn is the number of trials, n_v of accumulators.
 
-# rt and response as trials x selections matrices. A data frame with columns
-# rt_1.. and response_1.. (what the r functions return), or rt and response
-# (what rtdists returns), holds both.
+# rt and response as trials x selections matrices; a data frame holds both.
 trials <- function(rt, response) {
   if (is.data.frame(rt)) {
     response <- rt[grep("^response(_[0-9]+)?$", names(rt))]
@@ -48,8 +35,6 @@ par_matrix <- function(arg, varname, dots, nn, n_v) {
   matrix(vapply(arg, rep, numeric(nn), length.out = nn), nn, n_v)
 }
 
-# All parameters as trials x accumulators matrices. The number of
-# accumulators is the number of drift rates, as in rtdists.
 race_pars <- function(pars, drift, nn, silent) {
   check_t0(pars$t0)
   n_v <- max(lengths(pars[drift]))
@@ -60,8 +45,7 @@ race_pars <- function(pars, drift, nn, silent) {
       MoreArgs = list(nn = nn, n_v = n_v))
 }
 
-# Checks response against the number of accumulators and returns which
-# accumulators each trial selects (trials x accumulators, logical).
+# Validates response and returns which accumulators each trial selects.
 selected <- function(response, n_v) {
   if (n_v < 2) {
     stop("There need to be at least two accumulators/drift rates.",
@@ -85,16 +69,8 @@ selected <- function(response, n_v) {
   out
 }
 
-# Density of each trial of a race between independent accumulators. With one
-# selection this is rtdists::n1PDF.
-#   pars:     named list of the parameters as the user gave them, in the
-#             order pdf and cdf take them (A, b, t0, then the others)
-#   drift:    names of the drift parameters
-#   pdf, cdf: density and distribution function of one accumulator,
-#             function(rt, <pars>), such as rtdists::dwald and pwald
-#   st0:      variability of t0, see with_st0()
-#   reset:    NULL if a selection leaves the other accumulators unchanged,
-#             or the evidence they are reset to, see reset_density()
+# Density of each trial. pdf and cdf are those of one accumulator, such as
+# rtdists::dwald and pwald.
 mr_race <- function(rt, response, pars, drift, pdf, cdf, st0 = 0,
                     reset = NULL, silent = FALSE) {
   data <- trials(rt, response)
@@ -109,17 +85,13 @@ mr_race <- function(rt, response, pars, drift, pdf, cdf, st0 = 0,
   with_st0(density, data$rt, st0)
 }
 
-# The two functions below return the density as a function(rt, i): the
-# density of the trials whose responses and parameters are in rows i, at the
-# RTs in the rows of rt. with_st0() calls it with shifted RTs.
+# The two densities below are function(rt, i): trials i at the RTs in rt.
 
-# A selection leaves the other accumulators unchanged: the selected
-# accumulators finish at their RTs and the others have not finished by the
-# last one.
+# The unselected accumulators have not finished by the last RT.
 carry_density <- function(response, unselected, pars, pdf, cdf) {
   k <- ncol(response)
   n_v <- ncol(unselected)
-  # the unselected accumulators of each trial, one row per trial
+  # the unselected accumulators of each trial
   rest <- matrix(t(col(unselected))[t(unselected)], nrow(response), n_v - k,
                  byrow = TRUE)
   function(rt, i) {
@@ -137,10 +109,8 @@ carry_density <- function(response, unselected, pars, pdf, cdf) {
   }
 }
 
-# A selection resets the accumulators that are still racing to the evidence
-# in reset (trials x accumulators), so each selection is a new race: time
-# runs from the selection before, and the accumulators start at reset, which
-# is a threshold of b - reset with no start point variability.
+# Each selection is a new race from reset, timed from the selection before.
+# A parameter with a third dimension has one slice per selection.
 reset_density <- function(response, pars, reset, pdf, cdf) {
   k <- ncol(response)
   n_v <- ncol(reset)
@@ -156,11 +126,12 @@ reset_density <- function(response, pars, reset, pdf, cdf) {
       p <- if (j == 1) pars else later
       time <- if (j == 1) rt[, 1] else rt[, j] - rt[, j - 1]
       term <- function(f, acc) {
-        do.call(f, c(list(time), lapply(p, function(x) x[cbind(i, acc)])))
+        do.call(f, c(list(time), lapply(p, function(x) {
+          if (length(dim(x)) == 3) x[cbind(i, acc, j)] else x[cbind(i, acc)]
+        })))
       }
       out <- out * term(pdf, response[i, j])
       racing[cbind(row, response[i, j])] <- FALSE
-      # the accumulators still racing have not finished
       for (acc in seq_len(n_v)) {
         out <- out * ifelse(racing[, acc], 1 - term(cdf, acc), 1)
       }
@@ -169,7 +140,6 @@ reset_density <- function(response, pars, reset, pdf, cdf) {
   }
 }
 
-# reset as a trials x accumulators matrix, given as b is.
 reset_matrix <- function(reset, pars) {
   reset <- par_matrix(reset, "reset", FALSE, nrow(pars$b), ncol(pars$b))
   if (any(reset >= pars$b)) {
@@ -178,10 +148,7 @@ reset_matrix <- function(reset, pars) {
   reset
 }
 
-# The density when the non-decision time varies uniformly between t0 and
-# t0 + st0 (one st0, or one per trial): the density at RTs that are earlier
-# by u, averaged over u in [0, st0]. As in rtdists, this is one numerical
-# integration per trial.
+# Averages the density over t0 uniform in [t0, t0 + st0], as rtdists does.
 with_st0 <- function(density, rt, st0) {
   nn <- nrow(rt)
   if (!is.numeric(st0) || anyNA(st0) || any(st0 < 0)) {
@@ -203,8 +170,7 @@ with_st0 <- function(density, rt, st0) {
   out
 }
 
-# The data frame the r functions return: rt_1..rt_k and response_1..response_k.
-# st0 adds a uniform amount of non-decision time to all RTs of a trial.
+# The data frame the r functions return.
 race_frame <- function(rt, response, st0 = 0) {
   k <- ncol(rt)
   rt <- rt + stats::runif(nrow(rt), 0, rep(st0, length.out = nrow(rt)))
@@ -213,9 +179,7 @@ race_frame <- function(rt, response, st0 = 0) {
   out
 }
 
-# The first k finishers of each trial. rt holds the response time of every
-# accumulator (trials x accumulators). A selection that never happens
-# (infinite time) is NA.
+# The first k finishers; a selection that never happens is NA.
 first_k <- function(rt, k, st0 = 0) {
   nn <- nrow(rt)
   n_v <- ncol(rt)
@@ -229,12 +193,8 @@ first_k <- function(rt, k, st0 = 0) {
   race_frame(rt, response, st0)
 }
 
-# k selections, one race after the other, for races that change after a
-# selection. draw(i, racing) gives the decision time of every accumulator
-# for selection i (trials x accumulators), counted from the selection before,
-# and after(i, racing, gap), if given, is called once selection i is made.
-# Returns the decision times of the selections and the responses; a selection
-# that never happens is NA.
+# k selections for races that change after a selection: draw(i, racing) gives
+# each accumulator's time since the selection before.
 select_k <- function(n, k, n_v, draw, after = NULL) {
   check_k(k, n_v)
   trial <- seq_len(n)
@@ -258,6 +218,21 @@ select_k <- function(n, k, n_v, draw, after = NULL) {
     }
   }
   list(rt = rt, response = response)
+}
+
+# draw(start) gives every accumulator's decision time from start.
+race_sim <- function(n, k, pars, draw, st0, reset) {
+  if (any(pars$b < pars$A)) {
+    stop("b cannot be smaller than A!", call. = FALSE)
+  }
+  if (is.null(reset)) {
+    return(first_k(draw() + pars$t0, k, st0))
+  }
+  reset <- reset_matrix(reset, pars)
+  sim <- select_k(n, k, ncol(reset), function(i, racing) {
+    if (i == 1) draw() else draw(reset)
+  })
+  race_frame(sim$rt + pars$t0[, 1], sim$response, st0)
 }
 
 check_t0 <- function(t0) {

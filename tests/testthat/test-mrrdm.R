@@ -8,8 +8,7 @@ v_trial <- lapply(1:4, function(i) 1.7 * values[, i])
 v3 <- c(1.2, 0.8, 0.5)
 
 test_that("dMRRDM equals the closed-form likelihood of the choose_k code", {
-  # trial_log_lik_stationary() of choose_k (core/mrssm_likelihood.R) on these
-  # trials with v = 1.7, b = 1.4, t0 = 0.25; that model starts at 0 (A = 0)
+  # reference values from the choose_k analysis code (b = 1.4, t0 = 0.25)
   stored <- c(-1.7239796915, -2.8394661592, -4.2436989126, -1.3366377626)
   ours <- dMRRDM(rt, response, A = 0, b = 1.4, t0 = 0.25, v = v_trial,
                  silent = TRUE)
@@ -60,25 +59,16 @@ test_that("rMRRDM draws from the density of dMRRDM", {
   set.seed(1)
   n <- 2e5
   sim <- rMRRDM(n, k = 2, A = 0.4, b = 1.1, t0 = 0.2, v = v3, silent = TRUE)
-  se <- function(p) sqrt(p * (1 - p) / n)
-
-  # probability that accumulator 1 is selected first and 2 second: the
-  # density integrated over the two RTs
-  f <- function(rt_1, rt_2) {
-    dMRRDM(cbind(rt_1, rt_2), cbind(rep(1, length(rt_2)), 2),
-           A = 0.4, b = 1.1, t0 = 0.2, v = v3, silent = TRUE)
-  }
-  inner <- function(rt_1) {
-    vapply(rt_1, function(x) integrate(function(y) f(x, y), x, Inf)$value, 0)
-  }
-  p <- integrate(inner, 0.2, Inf)$value
-  expect_lt(abs(mean(sim$response_1 == 1 & sim$response_2 == 2) - p),
-            4 * se(p))
+  # the order 1 then 2, at any RTs
+  p <- window(function(rt, response) {
+    dMRRDM(rt, response, A = 0.4, b = 1.1, t0 = 0.2, v = v3, silent = TRUE)
+  }, by = Inf, within = Inf)
+  expect_close(hit(sim, by = Inf, within = Inf), p, n)
 
   # the first selection is the racing diffusion model
   p <- rtdists::pRDM(0.8, 1, A = 0.4, b = 1.1, t0 = 0.2, v = v3,
                      silent = TRUE)
-  expect_lt(abs(mean(sim$rt_1 <= 0.8 & sim$response_1 == 1) - p), 4 * se(p))
+  expect_close(mean(sim$rt_1 <= 0.8 & sim$response_1 == 1), p, n)
 })
 
 test_that("an accumulator with a negative drift rate never finishes", {

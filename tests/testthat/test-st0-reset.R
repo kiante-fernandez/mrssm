@@ -4,24 +4,6 @@ rt <- rbind(c(.62, .95), c(.71, .88), c(.55, 1.20))
 response <- rbind(c(1, 2), c(2, 3), c(3, 1))
 changing <- list(matrix(c(1.6, 1.0), 1), matrix(c(1.1, 1.4), 1),
                  matrix(c(0.7, 0.9), 1))
-# probability that accumulator 1 is selected first, by RT 0.9, and
-# accumulator 2 second, within 0.6 s: in simulated trials, and from a density
-hit <- function(sim) {
-  mean(!is.na(sim$rt_2) & sim$response_1 == 1 & sim$response_2 == 2 &
-         sim$rt_1 <= 0.9 & sim$rt_2 - sim$rt_1 <= 0.6)
-}
-window <- function(density) {
-  inner <- function(rt_1) {
-    vapply(rt_1, function(x) {
-      f <- function(y) density(cbind(x, y), cbind(rep(1, length(y)), 2))
-      integrate(f, x, x + 0.6, rel.tol = 1e-5)$value
-    }, 0)
-  }
-  integrate(inner, 0.2, 0.9, rel.tol = 1e-5)$value
-}
-expect_close <- function(simulated, p, n) {
-  expect_lt(abs(simulated - p), 4 * sqrt(p * (1 - p) / n))
-}
 
 test_that("with one selection st0 is that of rtdists", {
   set.seed(1)
@@ -101,6 +83,17 @@ test_that("a reset makes each selection a new race from the reset value", {
            silent = TRUE),
     dMRRDM(rt, response, A = 0, b = 1.1, t0 = 0.2, v = v3, reset = 0.3,
            silent = TRUE)
+  )
+  # one trial at a time gives the same, with a threshold per accumulator
+  d <- function(rt, response) {
+    dMRRDM(rt, response, A = 0, b = list(1.1, 1.3, 0.9), t0 = 0.2,
+           v = changing, gamma = 0.5, reset = 0.3, silent = TRUE)
+  }
+  expect_equal(
+    vapply(1:3, function(i) {
+      d(rt[i, , drop = FALSE], response[i, , drop = FALSE])
+    }, 0),
+    d(rt, response)
   )
   # with one selection nothing is reset
   expect_equal(

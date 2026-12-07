@@ -38,29 +38,17 @@ test_that("with one selection dMRLBA is rtdists::dLBA", {
 test_that("rMRLBA draws from the density of dMRLBA", {
   set.seed(1)
   n <- 2e5
-  se <- function(p) sqrt(p * (1 - p) / n)
   for (distribution in names(drifts)) {
     args <- c(list(A = 0.5, b = 1, t0 = 0.2, distribution = distribution,
                    silent = TRUE), drifts[[distribution]])
     sim <- do.call(rMRLBA, c(list(n, k = 2), args))
     # the first selection is the LBA
     p <- do.call(rtdists::pLBA, c(list(0.9, 1), args))
-    expect_lt(abs(mean(sim$rt_1 <= 0.9 & sim$response_1 == 1) - p),
-              4 * se(p))
-    # accumulator 1 first by RT 0.9, accumulator 2 second within 0.5 s
-    f <- function(rt_1, rt_2) {
-      do.call(dMRLBA, c(list(cbind(rt_1, rt_2),
-                             cbind(rep(1, length(rt_2)), 2)), args))
-    }
-    inner <- function(rt_1) {
-      vapply(rt_1, function(x) {
-        integrate(function(y) f(x, y), x, x + 0.5, rel.tol = 1e-5)$value
-      }, 0)
-    }
-    p <- integrate(inner, 0.2, 0.9, rel.tol = 1e-5)$value
-    hit <- sim$response_1 == 1 & sim$response_2 == 2 & sim$rt_1 <= 0.9 &
-      sim$rt_2 - sim$rt_1 <= 0.5
-    expect_lt(abs(mean(hit, na.rm = TRUE) - p), 4 * se(p))
+    expect_close(mean(sim$rt_1 <= 0.9 & sim$response_1 == 1), p, n)
+    p <- window(function(rt, response) {
+      do.call(dMRLBA, c(list(rt, response), args))
+    }, within = 0.5)
+    expect_close(hit(sim, within = 0.5), p, n)
   }
 })
 

@@ -171,8 +171,7 @@
 #' @name MRRDM
 NULL
 
-# Do the drift rates change between selections? They do if v has a drift rate
-# per selection (a matrix) or the racing accumulators compete.
+# Drift rates change if v has one per selection (a matrix) or gamma is not 0.
 changing <- function(v, gamma) {
   any(gamma != 0) || (is.list(v) && any(vapply(v, is.matrix, NA)))
 }
@@ -202,28 +201,16 @@ rMRRDM <- function(n, k, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
   }
   pars <- race_pars(list(A = A, b = b, t0 = t0, v = v, s = s), drift = "v",
                     nn = n, silent = silent)
-  if (any(pars$b < pars$A)) {
-    stop("b cannot be smaller than A!", call. = FALSE)
-  }
-  # the decision time of every accumulator: it starts uniformly in [0, A],
-  # or at start, and its finishing time over the rest of the way to b is
-  # inverse Gaussian
+  # start uniform in [0, A] (or at start), then inverse Gaussian to b
   draw <- function(start = stats::runif(length(pars$A), 0, pars$A)) {
     distance <- (pars$b - start) / pars$s
     drift <- pars$v / pars$s
     finish <- statmod::rinvgauss(length(distance),
                                  mean = distance / abs(drift),
                                  shape = distance^2)
-    # as in rtdists, an accumulator with a negative drift rate never finishes
+    # as in rtdists, a negative drift rate never finishes
     finish[drift < 0] <- Inf
     matrix(finish, n)
   }
-  if (is.null(reset)) {
-    return(first_k(draw() + pars$t0, k, st0))
-  }
-  reset <- reset_matrix(reset, pars)
-  sim <- select_k(n, k, ncol(reset), function(i, racing) {
-    if (i == 1) draw() else draw(reset)
-  })
-  race_frame(sim$rt + pars$t0[, 1], sim$response, st0)
+  race_sim(n, k, pars, draw, st0, reset)
 }
