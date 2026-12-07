@@ -94,7 +94,7 @@ test_that("what the changing-drift density cannot do is reported", {
                       silent = TRUE), "A needs to be 0")
   expect_error(dMRRDM(rt, response, A = 0, b = 1.4,
                       t0 = list(0.2, 0.2, 0.2, 0.3), v = v, silent = TRUE),
-               "t0 needs to be the same")
+               "t0 needs to be one value")
   expect_error(d(c(0.1, 0.2)), "gamma needs to be one value")
   expect_error(d(v. = lapply(1:4, function(i) matrix(1, 4, 2))),
                "one column per selection")

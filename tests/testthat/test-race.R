@@ -27,6 +27,13 @@ test_that("impossible trials and misshapen arguments are errors", {
   expect_error(d(c(0.5, 0.9), c(0, 2)), "must have value 1")
   expect_error(d(c(0.5, 0.9), c(1, 2), b = list(1, 1)), "b is a list")
   expect_error(d(0.5, 1, v = 1), "at least two accumulators")
+  # one non-decision time per trial, not one per accumulator as in rtdists
+  expect_error(dMRRDM(0.5, 1, A = 0, b = 1, t0 = list(0.1, 0.1, 0.2),
+                      v = c(1, 1, 1), silent = TRUE),
+               "t0 needs to be one value")
+  expect_error(rMRLBA(5, k = 2, A = 0.5, b = 1, t0 = list(0.1, 0.2),
+                      mean_v = c(1, 1), sd_v = 1, silent = TRUE),
+               "t0 needs to be one value")
   expect_error(rMRRDM(5, k = 4, A = 0, b = 1, t0 = 0.1, v = c(1, 1, 1),
                       silent = TRUE), "k needs to be")
   expect_error(rMRRDM(5, k = 2, A = 2, b = 1, t0 = 0.1, v = c(1, 1, 1),

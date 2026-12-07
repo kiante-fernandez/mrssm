@@ -31,6 +31,11 @@
 #'   not finished by the last RT. With one selection per trial the functions
 #'   give the same values as [rtdists::dLBA()] and [rtdists::rLBA()].
 #'
+#'   With `reset`, a selection sets the evidence of every accumulator that is
+#'   still racing to the given value, and each selection is a new race that
+#'   starts when the one before ends: the accumulators rise from `reset` at a
+#'   newly drawn drift rate.
+#'
 #'   The following arguments are allowed as `...` drift rate parameters:
 #'   * `mean_v`, `sd_v`: mean and standard deviation of the normal
 #'     distribution of the drift rate (`norm`).
@@ -41,10 +46,11 @@
 #'   * `meanlog_v`, `sdlog_v`: mean and standard deviation of the lognormal
 #'     distribution on the log scale (`lnorm`).
 #'
-#'   The other parameters are given as in \pkg{rtdists}: `A`, `b`, and `t0`
-#'   are a numeric vector (recycled to the number of trials) for values that
-#'   all accumulators share, or a `list` of such vectors with one element per
-#'   accumulator.
+#'   The other parameters are given as in \pkg{rtdists}: `A` and `b` are a
+#'   numeric vector (recycled to the number of trials) for values that all
+#'   accumulators share, or a `list` of such vectors with one element per
+#'   accumulator. Unlike in \pkg{rtdists}, `t0` cannot differ between the
+#'   accumulators.
 #'
 #' @return `dMRLBA` returns the density of each trial (a vector with one
 #'   element per row of `rt`). `rMRLBA` returns a `data.frame` with one row
@@ -98,12 +104,19 @@ lba_dots <- function(dots, distribution) {
     stop(paste(need, collapse = " and "), " need to be passed for ",
          "distribution = \"", distribution, "\"", call. = FALSE)
   }
+  # rtdists ignores other arguments in ...; here that would hide a mistake
+  # such as passing gamma, which only the MR-RDM has
+  unused <- setdiff(names(dots), c(need, "scale_v"))
+  if (length(unused) > 0) {
+    stop("unused argument", if (length(unused) > 1) "s", ": ",
+         paste(unused, collapse = ", "), call. = FALSE)
+  }
   dots[need]
 }
 
 #' @rdname MRLBA
 #' @export
-dMRLBA <- function(rt, response, A, b, t0, ...,
+dMRLBA <- function(rt, response, A, b, t0, ..., st0 = 0, reset = NULL,
                    distribution = c("norm", "gamma", "frechet", "lnorm"),
                    args.dist = list(), silent = FALSE) {
   distribution <- match.arg(distribution)
@@ -114,12 +127,12 @@ dMRLBA <- function(rt, response, A, b, t0, ...,
   }
   mr_race(rt, response, pars = c(list(A = A, b = b, t0 = t0), dots),
           drift = names(dots), pdf = single("d"), cdf = single("p"),
-          silent = silent)
+          st0 = st0, reset = reset, silent = silent)
 }
 
 #' @rdname MRLBA
 #' @export
-rMRLBA <- function(n, k, A, b, t0, ...,
+rMRLBA <- function(n, k, A, b, t0, ..., st0 = 0, reset = NULL,
                    distribution = c("norm", "gamma", "frechet", "lnorm"),
                    args.dist = list(), silent = FALSE) {
   distribution <- match.arg(distribution)
@@ -130,22 +143,32 @@ rMRLBA <- function(n, k, A, b, t0, ...,
     stop("b cannot be smaller than A!", call. = FALSE)
   }
   len <- length(pars$A)
-  drift <- switch(
-    distribution,
-    norm = if (isFALSE(args.dist$posdrift)) {
-      stats::rnorm(len, pars$mean_v, pars$sd_v)
-    } else {
-      # normal distribution truncated at 0, through its upper tail
-      above <- stats::pnorm(0, pars$mean_v, pars$sd_v, lower.tail = FALSE)
-      stats::qnorm(stats::runif(len) * above, pars$mean_v, pars$sd_v,
-                   lower.tail = FALSE)
-    },
-    gamma = stats::rgamma(len, shape = pars$shape_v, rate = pars$rate_v),
-    frechet = pars$scale_v * (-log(stats::runif(len)))^(-1 / pars$shape_v),
-    lnorm = stats::rlnorm(len, pars$meanlog_v, pars$sdlog_v)
-  )
-  # each accumulator starts uniformly in [0, A] and rises at its drift rate;
-  # as in rtdists, one whose drift rate is not positive never finishes
-  finish <- (pars$b - stats::runif(len, 0, pars$A)) / pmax(drift, 0)
-  first_k(matrix(finish, n) + pars$t0, k)
+  # the decision time of every accumulator: it starts uniformly in [0, A],
+  # or at start, and rises at a newly drawn drift rate
+  draw <- function(start = stats::runif(len, 0, pars$A)) {
+    drift <- switch(
+      distribution,
+      norm = if (isFALSE(args.dist$posdrift)) {
+        stats::rnorm(len, pars$mean_v, pars$sd_v)
+      } else {
+        # normal distribution truncated at 0, through its upper tail
+        above <- stats::pnorm(0, pars$mean_v, pars$sd_v, lower.tail = FALSE)
+        stats::qnorm(stats::runif(len) * above, pars$mean_v, pars$sd_v,
+                     lower.tail = FALSE)
+      },
+      gamma = stats::rgamma(len, shape = pars$shape_v, rate = pars$rate_v),
+      frechet = pars$scale_v * (-log(stats::runif(len)))^(-1 / pars$shape_v),
+      lnorm = stats::rlnorm(len, pars$meanlog_v, pars$sdlog_v)
+    )
+    # as in rtdists, a drift rate that is not positive never finishes
+    matrix((pars$b - start) / pmax(drift, 0), n)
+  }
+  if (is.null(reset)) {
+    return(first_k(draw() + pars$t0, k, st0))
+  }
+  reset <- reset_matrix(reset, pars)
+  sim <- select_k(n, k, ncol(reset), function(i, racing) {
+    if (i == 1) draw() else draw(reset)
+  })
+  race_frame(sim$rt + pars$t0[, 1], sim$response, st0)
 }

@@ -24,15 +24,25 @@
 #'   rates change between selections (see Details).
 #' @param b response threshold. (`b` - `A`/2) is a measure of "response
 #'   caution".
-#' @param t0 non-decision time or response time constant (in seconds).
+#' @param t0 non-decision time or response time constant (in seconds). One
+#'   value, or one value per trial. A trial has one non-decision time, which
+#'   is added once to all of its RTs.
 #' @param v drift rate. Mean rate of evidence accumulation within a trial.
 #'   See Details for drift rates that change between selections.
 #' @param s within-trial standard deviation of the evidence accumulation
 #'   process (i.e., the diffusion constant), scales `A`, `b`, and `v`. Needs
 #'   to be fixed to a constant in most applications. Default is 1.
+#' @param st0 variability of non-decision time, such that `t0` is uniformly
+#'   distributed between `t0` and `t0` + `st0`. Default is 0. Can be
+#'   trialwise, and will be recycled to the number of trials. The same
+#'   non-decision time is added to all RTs of a trial.
 #' @param gamma strength of the competition between the accumulators that
 #'   are still racing. One value, or one value per selection. Default is 0
 #'   (independent accumulators).
+#' @param reset evidence to which the accumulators that are still racing are
+#'   set after each selection: 0 for a full reset, or any other value below
+#'   `b`. Given in the same way as `b`. Default is `NULL`: the accumulators
+#'   are not reset and keep the evidence they have.
 #' @param silent logical. Should the number of accumulators used be
 #'   suppressed? Default is `FALSE` which prints the number of accumulators.
 #'
@@ -44,10 +54,11 @@
 #'   The parameters are given as in \pkg{rtdists}. `v` is a numeric vector
 #'   with one drift rate per accumulator, or a `list` with one vector per
 #'   accumulator, whose elements are the drift rates of that accumulator in
-#'   each trial. Its length is the number of accumulators. `A`, `b`, `t0`, and
-#'   `s` are a numeric vector (recycled to the number of trials) for values
-#'   that all accumulators share, or a `list` of such vectors with one element
-#'   per accumulator.
+#'   each trial. Its length is the number of accumulators. `A`, `b`, and `s`
+#'   are a numeric vector (recycled to the number of trials) for values that
+#'   all accumulators share, or a `list` of such vectors with one element per
+#'   accumulator. Unlike in \pkg{rtdists}, `t0` cannot differ between the
+#'   accumulators.
 #'
 #'   \subsection{Accumulators that a selection leaves unchanged}{
 #'   With drift rates as above and `gamma = 0`, the accumulators are
@@ -76,10 +87,19 @@
 #'   In both cases an accumulator that is still racing carries the evidence it
 #'   has into the next selection. The density has no closed form and is
 #'   computed by numerical integration over that evidence, which is slower.
-#'   This is available for accumulators that start at 0 (`A = 0`) and share
-#'   `t0`. A drift rate can be negative; such an accumulator can still finish,
+#'   This is available for accumulators that start at 0 (`A = 0`). A drift
+#'   rate can be negative; such an accumulator can still finish,
 #'   as a diffusion does. Two selections at the same RT have no density, and
 #'   `NA` is returned for such a trial with a warning.}
+#'
+#'   \subsection{Resetting the accumulators}{
+#'   With `reset`, a selection sets the evidence of every accumulator that is
+#'   still racing to the given value, so each selection is a new race that
+#'   starts when the one before ends. `reset = 0` starts every race from
+#'   nothing; another value (for example the mean start point `A / 2`, or a
+#'   value close to `b`) lets the later selections start from there. The first
+#'   selection is not affected. The density has a closed form, also when the
+#'   drift rates change between selections.}
 #'
 #' @return `dMRRDM` returns the density of each trial (a vector with one
 #'   element per row of `rt`). `rMRRDM` returns a `data.frame` with one row
@@ -141,6 +161,13 @@
 #' sum(log(dMRRDM(rt5, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5,
 #'                silent = TRUE)))
 #'
+#' # and the items that are still racing start again from 0.5 after each
+#' # selection:
+#' rt6 <- rMRRDM(100, k = 2, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5,
+#'               reset = 0.5)
+#' sum(log(dMRRDM(rt6, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5,
+#'                reset = 0.5, silent = TRUE)))
+#'
 #' @name MRRDM
 NULL
 
@@ -152,37 +179,51 @@ changing <- function(v, gamma) {
 
 #' @rdname MRRDM
 #' @export
-dMRRDM <- function(rt, response, A, b, t0, v, s = 1, gamma = 0,
-                   silent = FALSE) {
+dMRRDM <- function(rt, response, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
+                   reset = NULL, silent = FALSE) {
   if (changing(v, gamma)) {
     return(diffusion_race(rt, response, A = A, b = b, t0 = t0, v = v, s = s,
-                          gamma = gamma, silent = silent))
+                          st0 = st0, gamma = gamma, reset = reset,
+                          silent = silent))
   }
   mr_race(rt, response, pars = list(A = A, b = b, t0 = t0, v = v, s = s),
-          drift = "v", pdf = rtdists::dwald, cdf = rtdists::pwald,
-          silent = silent)
+          drift = "v", pdf = rtdists::dwald, cdf = rtdists::pwald, st0 = st0,
+          reset = reset, silent = silent)
 }
 
 #' @rdname MRRDM
 #' @export
-rMRRDM <- function(n, k, A, b, t0, v, s = 1, gamma = 0, silent = FALSE) {
+rMRRDM <- function(n, k, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
+                   reset = NULL, silent = FALSE) {
   if (changing(v, gamma)) {
     return(r_diffusion_race(n, k, A = A, b = b, t0 = t0, v = v, s = s,
-                            gamma = gamma, silent = silent))
+                            st0 = st0, gamma = gamma, reset = reset,
+                            silent = silent))
   }
   pars <- race_pars(list(A = A, b = b, t0 = t0, v = v, s = s), drift = "v",
                     nn = n, silent = silent)
   if (any(pars$b < pars$A)) {
     stop("b cannot be smaller than A!", call. = FALSE)
   }
-  # each accumulator starts uniformly in [0, A]; its finishing time over the
-  # rest of the way to b is inverse Gaussian
-  start <- stats::runif(length(pars$A), 0, pars$A)
-  distance <- (pars$b - start) / pars$s
-  drift <- pars$v / pars$s
-  finish <- statmod::rinvgauss(length(distance), mean = distance / abs(drift),
-                               shape = distance^2)
-  # as in rtdists, an accumulator with a negative drift rate never finishes
-  finish[drift < 0] <- Inf
-  first_k(matrix(finish, n) + pars$t0, k)
+  # the decision time of every accumulator: it starts uniformly in [0, A],
+  # or at start, and its finishing time over the rest of the way to b is
+  # inverse Gaussian
+  draw <- function(start = stats::runif(length(pars$A), 0, pars$A)) {
+    distance <- (pars$b - start) / pars$s
+    drift <- pars$v / pars$s
+    finish <- statmod::rinvgauss(length(distance),
+                                 mean = distance / abs(drift),
+                                 shape = distance^2)
+    # as in rtdists, an accumulator with a negative drift rate never finishes
+    finish[drift < 0] <- Inf
+    matrix(finish, n)
+  }
+  if (is.null(reset)) {
+    return(first_k(draw() + pars$t0, k, st0))
+  }
+  reset <- reset_matrix(reset, pars)
+  sim <- select_k(n, k, ncol(reset), function(i, racing) {
+    if (i == 1) draw() else draw(reset)
+  })
+  race_frame(sim$rt + pars$t0[, 1], sim$response, st0)
 }

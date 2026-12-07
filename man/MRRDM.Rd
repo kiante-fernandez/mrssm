@@ -6,9 +6,33 @@
 \alias{rMRRDM}
 \title{The Multi-Response Racing Diffusion Model (MR-RDM)}
 \usage{
-dMRRDM(rt, response, A, b, t0, v, s = 1, gamma = 0, silent = FALSE)
+dMRRDM(
+  rt,
+  response,
+  A,
+  b,
+  t0,
+  v,
+  s = 1,
+  st0 = 0,
+  gamma = 0,
+  reset = NULL,
+  silent = FALSE
+)
 
-rMRRDM(n, k, A, b, t0, v, s = 1, gamma = 0, silent = FALSE)
+rMRRDM(
+  n,
+  k,
+  A,
+  b,
+  t0,
+  v,
+  s = 1,
+  st0 = 0,
+  gamma = 0,
+  reset = NULL,
+  silent = FALSE
+)
 }
 \arguments{
 \item{rt}{matrix of RTs with one row per trial and one column per
@@ -32,7 +56,9 @@ rates change between selections (see Details).}
 \item{b}{response threshold. (\code{b} - \code{A}/2) is a measure of "response
 caution".}
 
-\item{t0}{non-decision time or response time constant (in seconds).}
+\item{t0}{non-decision time or response time constant (in seconds). One
+value, or one value per trial. A trial has one non-decision time, which
+is added once to all of its RTs.}
 
 \item{v}{drift rate. Mean rate of evidence accumulation within a trial.
 See Details for drift rates that change between selections.}
@@ -41,9 +67,19 @@ See Details for drift rates that change between selections.}
 process (i.e., the diffusion constant), scales \code{A}, \code{b}, and \code{v}. Needs
 to be fixed to a constant in most applications. Default is 1.}
 
+\item{st0}{variability of non-decision time, such that \code{t0} is uniformly
+distributed between \code{t0} and \code{t0} + \code{st0}. Default is 0. Can be
+trialwise, and will be recycled to the number of trials. The same
+non-decision time is added to all RTs of a trial.}
+
 \item{gamma}{strength of the competition between the accumulators that
 are still racing. One value, or one value per selection. Default is 0
 (independent accumulators).}
+
+\item{reset}{evidence to which the accumulators that are still racing are
+set after each selection: 0 for a full reset, or any other value below
+\code{b}. Given in the same way as \code{b}. Default is \code{NULL}: the accumulators
+are not reset and keep the evidence they have.}
 
 \item{silent}{logical. Should the number of accumulators used be
 suppressed? Default is \code{FALSE} which prints the number of accumulators.}
@@ -74,10 +110,11 @@ keep racing for the later selections.
 The parameters are given as in \pkg{rtdists}. \code{v} is a numeric vector
 with one drift rate per accumulator, or a \code{list} with one vector per
 accumulator, whose elements are the drift rates of that accumulator in
-each trial. Its length is the number of accumulators. \code{A}, \code{b}, \code{t0}, and
-\code{s} are a numeric vector (recycled to the number of trials) for values
-that all accumulators share, or a \code{list} of such vectors with one element
-per accumulator.
+each trial. Its length is the number of accumulators. \code{A}, \code{b}, and \code{s}
+are a numeric vector (recycled to the number of trials) for values that
+all accumulators share, or a \code{list} of such vectors with one element per
+accumulator. Unlike in \pkg{rtdists}, \code{t0} cannot differ between the
+accumulators.
 
 \subsection{Accumulators that a selection leaves unchanged}{
 With drift rates as above and \code{gamma = 0}, the accumulators are
@@ -106,10 +143,19 @@ rate exceeds its best competitor's.
 In both cases an accumulator that is still racing carries the evidence it
 has into the next selection. The density has no closed form and is
 computed by numerical integration over that evidence, which is slower.
-This is available for accumulators that start at 0 (\code{A = 0}) and share
-\code{t0}. A drift rate can be negative; such an accumulator can still finish,
+This is available for accumulators that start at 0 (\code{A = 0}). A drift
+rate can be negative; such an accumulator can still finish,
 as a diffusion does. Two selections at the same RT have no density, and
 \code{NA} is returned for such a trial with a warning.}
+
+\subsection{Resetting the accumulators}{
+With \code{reset}, a selection sets the evidence of every accumulator that is
+still racing to the given value, so each selection is a new race that
+starts when the one before ends. \code{reset = 0} starts every race from
+nothing; another value (for example the mean start point \code{A / 2}, or a
+value close to \code{b}) lets the later selections start from there. The first
+selection is not affected. The density has a closed form, also when the
+drift rates change between selections.}
 }
 \examples{
 ## generate random MR-RDM data: 3 of 4 accumulators are selected per trial
@@ -152,6 +198,13 @@ sum(log(dMRRDM(rt4, A = 0, b = 1.5, t0 = 0.2, v = v, silent = TRUE)))
 rt5 <- rMRRDM(100, k = 2, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5)
 sum(log(dMRRDM(rt5, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5,
                silent = TRUE)))
+
+# and the items that are still racing start again from 0.5 after each
+# selection:
+rt6 <- rMRRDM(100, k = 2, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5,
+              reset = 0.5)
+sum(log(dMRRDM(rt6, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5,
+               reset = 0.5, silent = TRUE)))
 
 }
 \references{

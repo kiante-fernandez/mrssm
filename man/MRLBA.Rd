@@ -13,6 +13,8 @@ dMRLBA(
   b,
   t0,
   ...,
+  st0 = 0,
+  reset = NULL,
   distribution = c("norm", "gamma", "frechet", "lnorm"),
   args.dist = list(),
   silent = FALSE
@@ -25,6 +27,8 @@ rMRLBA(
   b,
   t0,
   ...,
+  st0 = 0,
+  reset = NULL,
   distribution = c("norm", "gamma", "frechet", "lnorm"),
   args.dist = list(),
   silent = FALSE
@@ -51,7 +55,9 @@ interval [0, \code{A}] (uniform distribution).}
 \item{b}{response threshold. (\code{b} - \code{A}/2) is a measure of "response
 caution".}
 
-\item{t0}{non-decision time or response time constant (in seconds).}
+\item{t0}{non-decision time or response time constant (in seconds). One
+value, or one value per trial. A trial has one non-decision time, which
+is added once to all of its RTs.}
 
 \item{...}{two \emph{named} drift rate parameters depending on \code{distribution}
 (e.g., \code{mean_v} and \code{sd_v} for \code{distribution == "norm"}). The parameters
@@ -59,6 +65,16 @@ can either be given as a numeric vector or a list. If a numeric vector
 is passed each element of the vector corresponds to one accumulator. If
 a list is passed each list element corresponds to one accumulator,
 allowing trialwise drift rates. See Details.}
+
+\item{st0}{variability of non-decision time, such that \code{t0} is uniformly
+distributed between \code{t0} and \code{t0} + \code{st0}. Default is 0. Can be
+trialwise, and will be recycled to the number of trials. The same
+non-decision time is added to all RTs of a trial.}
+
+\item{reset}{evidence to which the accumulators that are still racing are
+set after each selection: 0 for a full reset, or any other value below
+\code{b}. Given in the same way as \code{b}. Default is \code{NULL}: the accumulators
+are not reset and keep the evidence they have.}
 
 \item{distribution}{character specifying the distribution of the drift
 rate of a single accumulator. Possible values are
@@ -98,6 +114,11 @@ at their RTs and of the probabilities that the other accumulators have
 not finished by the last RT. With one selection per trial the functions
 give the same values as \code{\link[rtdists:LBA]{rtdists::dLBA()}} and \code{\link[rtdists:LBA]{rtdists::rLBA()}}.
 
+With \code{reset}, a selection sets the evidence of every accumulator that is
+still racing to the given value, and each selection is a new race that
+starts when the one before ends: the accumulators rise from \code{reset} at a
+newly drawn drift rate.
+
 The following arguments are allowed as \code{...} drift rate parameters:
 \itemize{
 \item \code{mean_v}, \code{sd_v}: mean and standard deviation of the normal
@@ -110,10 +131,11 @@ gamma distribution (\code{gamma}).
 distribution on the log scale (\code{lnorm}).
 }
 
-The other parameters are given as in \pkg{rtdists}: \code{A}, \code{b}, and \code{t0}
-are a numeric vector (recycled to the number of trials) for values that
-all accumulators share, or a \code{list} of such vectors with one element per
-accumulator.
+The other parameters are given as in \pkg{rtdists}: \code{A} and \code{b} are a
+numeric vector (recycled to the number of trials) for values that all
+accumulators share, or a \code{list} of such vectors with one element per
+accumulator. Unlike in \pkg{rtdists}, \code{t0} cannot differ between the
+accumulators.
 }
 \examples{
 ## generate random MR-LBA data: 3 of 4 accumulators are selected per trial

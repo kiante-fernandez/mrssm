@@ -144,11 +144,12 @@ diffusion_trial <- function(gap, response, drift, b, quad) {
   out
 }
 
-# The parameters for nn trials of k selections: thresholds in units of s
-# (trials x accumulators), s, t0 (one per trial), base drift rates in units
-# of s (trials x accumulators x selections) and gamma (one per selection).
-# A and t0 are restricted, see dMRRDM().
-changing_pars <- function(A, b, t0, v, s, gamma, nn, k, silent) {
+# The parameters for nn trials of k selections: thresholds and reset values
+# in units of s (trials x accumulators), t0 (one per trial), base drift rates
+# in units of s (trials x accumulators x selections) and gamma (one per
+# selection). A is restricted, see dMRRDM().
+changing_pars <- function(A, b, t0, v, s, gamma, reset, nn, k, silent) {
+  check_t0(t0)
   n_v <- length(v)
   if (!silent) {
     message("Results based on ", n_v, " accumulators/drift rates.")
@@ -160,45 +161,85 @@ changing_pars <- function(A, b, t0, v, s, gamma, nn, k, silent) {
     stop("A needs to be 0 if the drift rates change between selections.",
          call. = FALSE)
   }
-  if (any(pars$t0 != pars$t0[, 1])) {
-    stop("t0 needs to be the same for all accumulators if the drift rates ",
-         "change between selections.", call. = FALSE)
+  if (!is.null(reset)) {
+    reset <- reset_matrix(reset, pars) / pars$s
   }
-  list(b = pars$b / pars$s, t0 = pars$t0[, 1], n_v = n_v,
+  list(b = pars$b / pars$s, t0 = pars$t0[, 1], n_v = n_v, reset = reset,
        v = drift_array(v, nn, k) / as.vector(pars$s),
        gamma = gamma_per_selection(gamma, k))
 }
 
 # Density of each trial.
-diffusion_race <- function(rt, response, A, b, t0, v, s, gamma, silent) {
+diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma, reset,
+                           silent) {
   data <- trials(rt, response)
   rt <- data$rt
   response <- data$response
   nn <- nrow(rt)
   k <- ncol(rt)
-  pars <- changing_pars(A, b, t0, v, s, gamma, nn, k, silent)
-  selected(response, pars$n_v)
+  pars <- changing_pars(A, b, t0, v, s, gamma, reset, nn, k, silent)
+  n_v <- pars$n_v
+  selected(response, n_v)
 
   # drift rates of each selection, given the accumulators still racing
-  trial <- seq_len(nn)
-  racing <- matrix(TRUE, nn, pars$n_v)
+  racing <- matrix(TRUE, nn, n_v)
   drift <- pars$v
-  for (i in seq_len(k)) {
-    drift[, , i] <- compete(matrix(pars$v[, , i], nn), racing, pars$gamma[i])
-    racing[cbind(trial, response[, i])] <- FALSE
+  for (j in seq_len(k)) {
+    drift[, , j] <- compete(matrix(pars$v[, , j], nn), racing, pars$gamma[j])
+    racing[cbind(seq_len(nn), response[, j])] <- FALSE
+  }
+  # time of each selection since the one before, for the trials in rows i
+  gaps <- function(rt, i) {
+    time <- rt - pars$t0[i]
+    time - cbind(0, time[, -k, drop = FALSE])
   }
 
-  time <- rt - pars$t0
-  gap <- time - cbind(0, time[, -k, drop = FALSE])
-  quad <- statmod::gauss.quad(QUAD_ORDER, kind = "legendre")
-  out <- numeric(nn)
-  tied <- rowSums(gap[, -1, drop = FALSE] <= 0) > 0
-  out[tied | is.na(tied)] <- NA
-  for (i in which(!is.na(out) & time[, 1] > 0)) {
-    out[i] <- diffusion_trial(gap[i, ], response[i, ],
-                              t(matrix(drift[i, , ], pars$n_v, k)),
-                              pars$b[i, ], quad)
+  if (!is.null(reset)) {
+    # each selection is a new race from the reset values: a closed form
+    density <- function(rt, i) {
+      gap <- gaps(rt, i)
+      zero <- rowSums(gap <= 0, na.rm = TRUE) > 0
+      gap[zero, ] <- NA
+      row <- seq_along(i)
+      on <- matrix(TRUE, length(i), n_v)
+      out <- 1
+      for (j in seq_len(k)) {
+        start <- if (j == 1) 0 * pars$b[i, , drop = FALSE] else pars$reset[i, ]
+        start <- matrix(start, length(i), n_v)
+        v <- matrix(drift[i, , j], length(i), n_v)
+        acc <- cbind(row, response[i, j])
+        out <- out * wald_pdf_from(gap[, j], start[acc], pars$b[i, ][acc],
+                                   v[acc])
+        on[acc] <- FALSE
+        surv <- wald_surv_from(gap[, j], start, pars$b[i, , drop = FALSE], v)
+        surv[!on] <- 1
+        for (col in seq_len(n_v)) {
+          out <- out * surv[, col]
+        }
+      }
+      out[zero] <- 0
+      out
+    }
+    return(with_st0(density, rt, st0))
   }
+
+  quad <- statmod::gauss.quad(QUAD_ORDER, kind = "legendre")
+  density <- function(rt, i) {
+    gap <- gaps(rt, i)
+    vapply(seq_along(i), function(row) {
+      if (gap[row, 1] <= 0) {
+        return(0)
+      }
+      diffusion_trial(gap[row, ], response[i[row], ],
+                      t(matrix(drift[i[row], , ], n_v, k)),
+                      pars$b[i[row], ], quad)
+    }, 0)
+  }
+  tied <- rowSums(rt[, -1, drop = FALSE] <= rt[, -k, drop = FALSE]) > 0
+  out <- rep(NA_real_, nn)
+  ok <- which(!tied & !is.na(rt[, 1]))
+  out[ok] <- with_st0(function(rt, i) density(rt, ok[i]),
+                      rt[ok, , drop = FALSE], rep(st0, length.out = nn)[ok])
   if (any(tied, na.rm = TRUE)) {
     warning("NA returned for trials with two selections at the same RT: ",
             "they have no density if the drift rates change between ",
@@ -226,38 +267,30 @@ r_position <- function(t, x0, b, v) {
 
 # Random trials. Each selection is exact: the racing accumulators draw their
 # finishing times from where they are, the first one is selected, and the
-# others draw the position they have reached without finishing.
-r_diffusion_race <- function(n, k, A, b, t0, v, s, gamma, silent) {
+# others are reset, or draw the position they have reached without finishing.
+r_diffusion_race <- function(n, k, A, b, t0, v, s, st0, gamma, reset,
+                             silent) {
   check_k(k, length(v))
-  pars <- changing_pars(A, b, t0, v, s, gamma, n, k, silent)
+  pars <- changing_pars(A, b, t0, v, s, gamma, reset, n, k, silent)
   n_v <- pars$n_v
-  trial <- seq_len(n)
   x <- matrix(0, n, n_v)
-  racing <- matrix(TRUE, n, n_v)
-  clock <- numeric(n)
-  rt <- matrix(NA_real_, n, k)
-  response <- matrix(NA_integer_, n, k)
-  for (i in seq_len(k)) {
-    drift <- compete(matrix(pars$v[, , i], n), racing, pars$gamma[i])
+  drift <- NULL
+  draw <- function(i, racing) {
+    drift <<- compete(matrix(pars$v[, , i], n), racing, pars$gamma[i])
     d <- pars$b - x
     finish <- statmod::rinvgauss(n * n_v, mean = d / abs(drift), shape = d^2)
     # a negative drift rate reaches the threshold with probability exp(2vd)
     finish[stats::runif(n * n_v) > exp(2 * drift * d)] <- Inf
-    finish <- matrix(finish, n, n_v)
-    finish[!racing] <- Inf
-    first <- apply(finish, 1, which.min)
-    gap <- finish[cbind(trial, first)]
-    clock <- clock + gap
-    done <- is.finite(clock)
-    rt[done, i] <- clock[done]
-    response[done, i] <- first[done]
-    racing[cbind(trial, first)] <- FALSE
-    racing[!done, ] <- FALSE
-    if (i < k && any(racing)) {
-      move <- which(racing, arr.ind = TRUE)
-      x[move] <- r_position(gap[move[, 1]], x[move], pars$b[move],
-                            drift[move])
+    matrix(finish, n, n_v)
+  }
+  after <- function(i, racing, gap) {
+    move <- which(racing, arr.ind = TRUE)
+    x[move] <<- if (is.null(pars$reset)) {
+      r_position(gap[move[, 1]], x[move], pars$b[move], drift[move])
+    } else {
+      pars$reset[move]
     }
   }
-  race_frame(rt + pars$t0, response)
+  sim <- select_k(n, k, n_v, draw, after)
+  race_frame(sim$rt + pars$t0, sim$response, st0)
 }

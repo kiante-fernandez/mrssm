@@ -87,4 +87,7 @@ test_that("the drift rate parameters are checked as in rtdists", {
                "shape_v and rate_v need to be passed")
   expect_error(rMRLBA(5, k = 1, A = 2, b = 1, t0 = 0.2, mean_v = c(1, 1),
                       sd_v = 1, silent = TRUE), "b cannot be smaller than A")
+  # an argument the LBA does not have is not silently dropped
+  expect_error(dMRLBA(0.5, 1, A = 0.5, b = 1, t0 = 0.2, mean_v = c(1, 1),
+                      sd_v = 1, gamma = 0.5), "unused argument: gamma")
 })
