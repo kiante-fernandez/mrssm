@@ -75,12 +75,14 @@ test_that("a reset makes each selection a new race from the reset value", {
                       reset = 0.3, silent = TRUE)[1], by_hand)
   # the same through the diffusion functions (v as matrices)
   same <- lapply(v3, function(x) matrix(x, 1, 2))
-  expect_equal(
-    dMRRDM(rt, response, A = 0, b = 1.1, t0 = 0.2, v = same, reset = 0.3,
-           silent = TRUE),
-    dMRRDM(rt, response, A = 0, b = 1.1, t0 = 0.2, v = v3, reset = 0.3,
-           silent = TRUE)
-  )
+  for (A in c(0, 0.4)) {
+    expect_equal(
+      dMRRDM(rt, response, A = A, b = 1.1, t0 = 0.2, v = same, reset = 0.3,
+             silent = TRUE),
+      dMRRDM(rt, response, A = A, b = 1.1, t0 = 0.2, v = v3, reset = 0.3,
+             silent = TRUE)
+    )
+  }
   # one trial at a time gives the same, with a threshold per accumulator
   d <- function(rt, response) {
     dMRRDM(rt, response, A = 0, b = list(1.1, 1.3, 0.9), t0 = 0.2,
@@ -104,11 +106,11 @@ test_that("a reset makes each selection a new race from the reset value", {
 test_that("the simulators draw from the density of a race that resets", {
   set.seed(1)
   n <- 2e5
-  sim <- rMRRDM(n, k = 2, A = 0, b = 1.1, t0 = 0.2, v = v_changing,
+  sim <- rMRRDM(n, k = 2, A = 0.4, b = 1.1, t0 = 0.2, v = v_changing,
                 gamma = 0.5, reset = 0.3, silent = TRUE)
   p <- window(function(rt, response) {
-    dMRRDM(rt, response, A = 0, b = 1.1, t0 = 0.2, v = v_changing, gamma = 0.5,
-           reset = 0.3, silent = TRUE)
+    dMRRDM(rt, response, A = 0.4, b = 1.1, t0 = 0.2, v = v_changing,
+           gamma = 0.5, reset = 0.3, silent = TRUE)
   })
   expect_close(hit(sim), p, n)
 

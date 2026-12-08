@@ -50,8 +50,7 @@ Ignored if \code{rt} is a \code{data.frame}.}
 
 \item{A}{start point interval or evidence in accumulator before beginning
 of decision process. Start point varies from trial to trial in the
-interval [0, \code{A}] (uniform distribution). Needs to be 0 if the drift
-rates change between selections (see Details).}
+interval [0, \code{A}] (uniform distribution).}
 
 \item{b}{response threshold. (\code{b} - \code{A}/2) is a measure of "response
 caution".}
@@ -143,10 +142,9 @@ rate exceeds its best competitor's.
 In both cases an accumulator that is still racing carries the evidence it
 has into the next selection. The density has no closed form and is
 computed by numerical integration over that evidence, which is slower.
-This is available for accumulators that start at 0 (\code{A = 0}). A drift
-rate can be negative; such an accumulator can still finish,
-as a diffusion does. Two selections at the same RT have no density, and
-\code{NA} is returned for such a trial with a warning.}
+A drift rate can be negative; such an accumulator can still finish, as a
+diffusion does. Two selections at the same RT have no density, and \code{NA}
+is returned for such a trial with a warning.}
 
 \subsection{Resetting the accumulators}{
 With \code{reset}, a selection sets the evidence of every accumulator that is

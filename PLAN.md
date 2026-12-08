@@ -1,6 +1,6 @@
 # mrssm plan
 
-Updated 2026-12-07.
+Updated 2026-12-08.
 
 `mrssm` is for multi-response race models what `rtdists` is for single-response ones: `d` and `r` functions with an analytic likelihood, following the design of `rtdists`. Two models are in, the MR-RDM and the MR-LBA. The interface is documented in `?dMRRDM` and `?dMRLBA`; what was built, how it was checked and what was found is in the commit messages. The reference for the MR-RDM is the analysis code of `choose_k`, which is not modified.
 
@@ -8,9 +8,9 @@ Updated 2026-12-07.
 
 - **Stan functions.** Each model's density as Stan functions in a file users can `#include`, for stanli, cmdstanr, rstan and brms, tested against the R functions.
 - **Drift rates that change between selections for the MR-LBA** (`gamma`, a drift rate per selection). Not derived yet. An LBA accumulator rises in a straight line, so what it carries past a selection is its evidence and, depending on the model, its drift rate. There are two versions to choose between; this is a sketch, and nothing in it is derived or checked.
-  - *A new drift rate is drawn at each selection.* The accumulator carries only its evidence, as the diffusion does. The quadrature of `R/diffusion.R` would then apply with three LBA functions in place of the diffusion's: the density and survival from a starting value, and the distribution of the evidence reached without finishing, which for a straight line is the drift rate distribution rescaled and cut off at the threshold.
-  - *The accumulator keeps its drift rate for the trial*, and a selection changes only the mean it deviates from. It then carries its evidence and that deviation, and the density needs a derivation of its own.
-- **Start-point variability (`A > 0`) with changing drift rates** in the MR-RDM.
+  - *A new drift rate is drawn at each selection.* The accumulator carries only its evidence, as the diffusion does. The quadrature of `R/diffusion.R` would then apply with three LBA functions in place of the diffusion's: the density and survival from a starting value, and the distribution of the evidence reached without finishing, which for a straight line is the drift rate distribution rescaled and cut off at the threshold. A ballistic accumulator moves little in a short gap, so the fixed grid of evidence values would not resolve it; the integral would have to be over the drift rate.
+  - *The accumulator keeps its drift rate for the trial*, and a selection changes only the mean it deviates from. It then carries its evidence and that deviation, and the density needs a derivation of its own. Its path is one straight piece per selection once the start and the deviation are drawn, so a closed form looks possible. The piecewise LBA (Holmes, Trueblood, & Heathcote, 2016) is the place to look first; not read for this yet.
+- **Simulating drift rate rules that depend on how the race goes.** `rMRRDM()` simulates drift rates given as matrices and `gamma`. A rule that depends on which accumulators are still racing or on the earlier RTs (the logistic, normalization and time rules of `choose_k`) has a density here, through matrices, but cannot be simulated. The general way is `v` as a function of the state of the race. Not decided.
 
 ## Later
 

@@ -20,8 +20,7 @@
 #' @param k number of selections in each trial (scalar integer).
 #' @param A start point interval or evidence in accumulator before beginning
 #'   of decision process. Start point varies from trial to trial in the
-#'   interval \[0, `A`\] (uniform distribution). Needs to be 0 if the drift
-#'   rates change between selections (see Details).
+#'   interval \[0, `A`\] (uniform distribution).
 #' @param b response threshold. (`b` - `A`/2) is a measure of "response
 #'   caution".
 #' @param t0 non-decision time or response time constant (in seconds). One
@@ -87,10 +86,9 @@
 #'   In both cases an accumulator that is still racing carries the evidence it
 #'   has into the next selection. The density has no closed form and is
 #'   computed by numerical integration over that evidence, which is slower.
-#'   This is available for accumulators that start at 0 (`A = 0`). A drift
-#'   rate can be negative; such an accumulator can still finish,
-#'   as a diffusion does. Two selections at the same RT have no density, and
-#'   `NA` is returned for such a trial with a warning.}
+#'   A drift rate can be negative; such an accumulator can still finish, as a
+#'   diffusion does. Two selections at the same RT have no density, and `NA`
+#'   is returned for such a trial with a warning.}
 #'
 #'   \subsection{Resetting the accumulators}{
 #'   With `reset`, a selection sets the evidence of every accumulator that is

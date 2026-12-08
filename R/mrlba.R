@@ -6,9 +6,6 @@
 #' \pkg{rtdists} (see [rtdists::dLBA()]).
 #'
 #' @inheritParams MRRDM
-#' @param A start point interval or evidence in accumulator before beginning
-#'   of decision process. Start point varies from trial to trial in the
-#'   interval \[0, `A`\] (uniform distribution).
 #' @param ... two *named* drift rate parameters depending on `distribution`
 #'   (e.g., `mean_v` and `sd_v` for `distribution == "norm"`). The parameters
 #'   can either be given as a numeric vector or a list. If a numeric vector

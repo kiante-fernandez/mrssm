@@ -1,5 +1,5 @@
 # Racing diffusion with drift rates that change between selections.
-# Accumulators start at 0; everything is in units of s.
+# Everything is in units of s.
 
 # Base drift rates as a trials x accumulators x selections array.
 drift_array <- function(v, nn, k) {
@@ -58,28 +58,71 @@ position_density <- function(x, t, x0, b, v) {
     exp(2 * v * (b - x0)) * stats::dnorm(x, 2 * b - x0 + v * t, sqrt(t))
 }
 
-# The diffusion from 0 in the form the race level takes an accumulator.
+# The three functions above for a start uniform in [0, A]: their average
+# over x0. As in rtdists, A / 2 < 1e-10 is a start at 0.
+no_interval <- function(A, n = length(A)) {
+  rep_len(A, n) < 2e-10
+}
+
+wald_pdf_start <- function(t, A, b, v) {
+  at_zero <- wald_pdf_from(t, 0, b, v)
+  if (all(no_interval(A))) {
+    return(at_zero)
+  }
+  z <- function(d) (d - v * t) / sqrt(t)
+  out <- v * (stats::pnorm(z(b)) - stats::pnorm(z(b - A))) +
+    (stats::dnorm(z(b - A)) - stats::dnorm(z(b))) / sqrt(t)
+  ifelse(no_interval(A, length(out)), at_zero, pmax(out / A, 0))
+}
+
+# Averaged numerically: the closed form divides by v and loses its digits
+# for a drift rate near 0.
+wald_surv_start <- function(t, A, b, v) {
+  if (all(no_interval(A))) {
+    return(wald_surv_from(t, 0, b, v))
+  }
+  n <- max(length(t), length(A), length(b), length(v))
+  x0 <- outer(rep_len(A, n), (QUAD$nodes + 1) / 2)
+  drop(wald_surv_from(t, x0, b, v) %*% (QUAD$weights / 2))
+}
+
+position_start <- function(x, t, A, b, v) {
+  at_zero <- position_density(x, t, 0, b, v)
+  if (all(no_interval(A))) {
+    return(at_zero)
+  }
+  p <- function(q, log.p = FALSE) stats::pnorm(q / sqrt(t), log.p = log.p)
+  # in logs: exp(2 v (x - b)) is large for a negative drift far below b
+  upper <- p(x - 2 * b + v * t + A, log.p = TRUE)
+  lower <- p(x - 2 * b + v * t, log.p = TRUE)
+  image <- exp(2 * v * (x - b) + upper + log1p(-exp(lower - upper)))
+  out <- (p(x - v * t) - p(x - A - v * t) - image) / A
+  ifelse(no_interval(A, length(out)), at_zero, out)
+}
+
+# The diffusion in the form the race level takes an accumulator.
 diffusion_pdf <- function(rt, A, b, t0, v) {
   t <- rt - t0
-  ifelse(t > 0, wald_pdf_from(pmax(t, 0), 0, b, v), 0)
+  ifelse(t > 0, wald_pdf_start(pmax(t, 0), A, b, v), 0)
 }
 
 diffusion_cdf <- function(rt, A, b, t0, v) {
   t <- rt - t0
-  ifelse(t > 0, 1 - wald_surv_from(pmax(t, 0), 0, b, v), 0)
+  ifelse(t > 0, 1 - wald_surv_start(pmax(t, 0), A, b, v), 0)
 }
 
 # ponytail: fixed quadrature order and lower limit; make them arguments if a
 # fit needs more accuracy (selections milliseconds apart, thresholds > 10)
 QUAD_ORDER <- 100
 QUAD_LOWER <- -10
+QUAD <- statmod::gauss.quad(QUAD_ORDER, kind = "legendre")
 
 # Density of one trial; drift is selections x accumulators.
-diffusion_trial <- function(gap, response, drift, b, quad) {
+diffusion_trial <- function(gap, response, drift, A, b) {
   k <- length(gap)
   half <- (b - 1e-6 - QUAD_LOWER) / 2
-  nodes <- outer(quad$nodes, half) + rep(half + QUAD_LOWER, each = QUAD_ORDER)
-  weights <- outer(quad$weights, half)
+  nodes <- outer(QUAD$nodes, half) + rep(half + QUAD_LOWER, each = QUAD_ORDER)
+  weights <- outer(QUAD$weights, half)
 
   racing <- rep(TRUE, length(b))
   # position density of each racing accumulator, given it has not finished
@@ -90,7 +133,7 @@ diffusion_trial <- function(gap, response, drift, b, quad) {
     v <- drift[i, ]
     acc <- response[i]
     out <- out * if (i == 1) {
-      wald_pdf_from(t, 0, b[acc], v[acc])
+      wald_pdf_start(t, A[acc], b[acc], v[acc])
     } else {
       sum(weights[, acc] * position[[acc]] *
             wald_pdf_from(t, nodes[, acc], b[acc], v[acc]))
@@ -99,8 +142,8 @@ diffusion_trial <- function(gap, response, drift, b, quad) {
     for (j in which(racing)) {
       x <- nodes[, j]
       if (i == 1) {
-        surv <- wald_surv_from(t, 0, b[j], v[j])
-        moved <- position_density(x, t, 0, b[j], v[j])
+        surv <- wald_surv_start(t, A[j], b[j], v[j])
+        moved <- position_start(x, t, A[j], b[j], v[j])
       } else {
         from <- weights[, j] * position[[j]]
         surv <- sum(from * wald_surv_from(t, x, b[j], v[j]))
@@ -133,9 +176,8 @@ changing_pars <- function(A, b, t0, v, s, gamma, reset, nn, k, silent) {
   pars <- Map(par_matrix, list(A = A, b = b, t0 = t0, s = s),
               c("A", "b", "t0", "s"), FALSE,
               MoreArgs = list(nn = nn, n_v = n_v))
-  if (any(pars$A != 0)) {
-    stop("A needs to be 0 if the drift rates change between selections.",
-         call. = FALSE)
+  if (any(pars$b < pars$A)) {
+    stop("b cannot be smaller than A!", call. = FALSE)
   }
   if (!is.numeric(gamma) || !length(gamma) %in% c(1, k)) {
     stop("gamma needs to be one value, or one value per selection.",
@@ -144,7 +186,8 @@ changing_pars <- function(A, b, t0, v, s, gamma, reset, nn, k, silent) {
   if (!is.null(reset)) {
     reset <- reset_matrix(reset, pars) / pars$s
   }
-  list(b = pars$b / pars$s, t0 = pars$t0[, 1], n_v = n_v, reset = reset,
+  list(A = pars$A / pars$s, b = pars$b / pars$s, t0 = pars$t0[, 1],
+       n_v = n_v, reset = reset,
        v = drift_array(v, nn, k) / as.vector(pars$s),
        gamma = rep(gamma, length.out = k))
 }
@@ -170,14 +213,13 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma, reset,
   if (!is.null(reset)) {
     density <- reset_density(
       response,
-      list(A = 0 * pars$b, b = pars$b, t0 = matrix(pars$t0, nn, n_v),
+      list(A = pars$A, b = pars$b, t0 = matrix(pars$t0, nn, n_v),
            v = drift),
       pars$reset, diffusion_pdf, diffusion_cdf
     )
     return(with_st0(density, rt, st0))
   }
 
-  quad <- statmod::gauss.quad(QUAD_ORDER, kind = "legendre")
   density <- function(rt, i) {
     time <- rt - pars$t0[i]
     gap <- time - cbind(0, time[, -k, drop = FALSE])
@@ -187,7 +229,7 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma, reset,
       }
       diffusion_trial(gap[row, ], response[i[row], ],
                       t(matrix(drift[i[row], , ], n_v, k)),
-                      pars$b[i[row], ], quad)
+                      pars$A[i[row], ], pars$b[i[row], ])
     }, 0)
   }
   tied <- rowSums(rt[, -1, drop = FALSE] <= rt[, -k, drop = FALSE]) > 0
@@ -224,7 +266,7 @@ r_diffusion_race <- function(n, k, A, b, t0, v, s, st0, gamma, reset,
   check_k(k, length(v))
   pars <- changing_pars(A, b, t0, v, s, gamma, reset, n, k, silent)
   n_v <- pars$n_v
-  x <- matrix(0, n, n_v)
+  x <- matrix(stats::runif(n * n_v, 0, pars$A), n, n_v)
   drift <- NULL
   draw <- function(i, racing) {
     drift <<- compete(matrix(pars$v[, , i], n), racing, pars$gamma[i])
