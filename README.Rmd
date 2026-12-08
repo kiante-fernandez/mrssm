@@ -17,18 +17,7 @@ knitr::opts_chunk$set(
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-`mrssm` provides density and random generation functions for multi-response sequential sampling models, in the style of [rtdists](https://github.com/rtdists/rtdists). In a multi-response task a person selects several of the alternatives in order (for example, 3 of 4 foods), and each selection has a response time. The models are races between accumulators, one per alternative.
-
-## Status
-
-The package is being rewritten around analytic likelihoods. Two models are in:
-
-- the multi-response racing diffusion model, `dMRRDM()` and `rMRRDM()`, including drift rates that change between selections and competition between the accumulators that are still racing;
-- the multi-response linear ballistic accumulator, `dMRLBA()` and `rMRLBA()`.
-
-`PLAN.md` gives the order of the rest.
-
-The earlier version simulated eight models in small time steps and estimated their densities from the simulations. It is in the git history at commit `2a0cc64`.
+`mrssm` provides density and random generation functions for multi-response sequential sampling models. In a multi-response task a person selects several of the alternatives, and each selection has a response time. The models are races between accumulators, one per alternative.
 
 ## Installation
 
@@ -55,7 +44,7 @@ sum(log(dMRRDM(rt1, A = 0.5, b = 1, t0 = 0.5, v = v)))
 
 ## Reference
 
-Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I. Rank-order preferences are not quickly accessible. Manuscript.
+Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I. A multi-response sequential sampling model of the order and timing of selections. Manuscript.
 
 ## License
 

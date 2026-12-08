@@ -100,9 +100,10 @@
 #'   drift rates change between selections.}
 #'
 #' @section The likelihood:
-#' The density is that of Fernandez et al., and Equations 1 to 24 below are
-#' theirs, with their numbers. What the package adds to their model (start
-#' point variability, a variable non-decision time, and resets) follows them.
+#' The density is that of Fernandez et al. The numbered equations below are
+#' theirs, with their numbers: Equations 1 to 24 of the paper and S4, S5 and
+#' S19 of its supplement. What the package adds to their model (start point
+#' variability, a variable non-decision time, and resets) follows them.
 #'
 #' \subsection{Notation and assumptions}{
 #' A trial has \eqn{N} accumulators, one per response alternative, and
@@ -170,10 +171,13 @@
 #' integral of Equation 8 over the times,
 #' \deqn{P(c_1, \ldots, c_k) = \int_0^\infty \int_0^{T_k} \cdots \int_0^{T_2}
 #'   \prod_{r=1}^{k} f_{c_r}(T_r) \prod_{j \notin \mathcal{S}_k} S_j(T_k)
-#'   \, dT_1 \cdots dT_{k-1} \, dT_k,}
-#' and the probability of a set of selected accumulators, in any order, is the
-#' sum of this over the \eqn{k!} orders of the set. The package has no
-#' function for these probabilities.}
+#'   \, dT_1 \cdots dT_{k-1} \, dT_k, \quad (S4)}
+#' and the probability of the set \eqn{\mathcal{S}_k} of selected
+#' accumulators, in any order, is the sum of this over the \eqn{k!} orders of
+#' the set,
+#' \deqn{P(\mathcal{S}_k) = \sum_{\pi \in \mathrm{Perm}(\mathcal{S}_k)}
+#'   P(c_{\pi(1)}, \ldots, c_{\pi(k)}). \qquad (S5)}
+#' The package has no function for these probabilities.}
 #'
 #' \subsection{Nonstationary accumulation}{
 #' Now the drift rate of an accumulator is constant within a selection and can
@@ -293,8 +297,9 @@
 #' the drift rate is proportional to the advantage of the item over its best
 #' competitor, and only the best item still racing has a positive drift rate.
 #' An item worth less than \eqn{\gamma m_j^{(r)}} has a negative drift rate
-#' and moves away from the threshold. The supplement of the paper has the
-#' version with one \eqn{\gamma_r} per selection.
+#' and moves away from the threshold. With one \eqn{\gamma_r} per selection,
+#' \deqn{\mu_j^{(r)} = v_r \cdot (\mathrm{val}_j - \gamma_r m_j^{(r)}).
+#'   \qquad (S19)}
 #'
 #' With \eqn{\gamma \ne 0} the drift rates change at every selection, also
 #' when the \eqn{\nu_j^{(r)}} do not: when the best competitor of \eqn{j} is
@@ -377,8 +382,9 @@
 #'   drift rates) is `NA`.
 #'
 #' @references
-#' Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I.
-#' Rank-order preferences are not quickly accessible. Manuscript.
+#' Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I. A
+#' multi-response sequential sampling model of the order and timing of
+#' selections. Manuscript.
 #'
 #' Tillman, G., Van Zandt, T., & Logan, G. D. (2020). Sequential sampling
 #' models without random between-trial variability: The racing diffusion model

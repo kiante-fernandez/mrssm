@@ -8,8 +8,9 @@
 #' in the section "The likelihood" of [MRRDM].
 #'
 #' @references
-#' Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I.
-#' Rank-order preferences are not quickly accessible. Manuscript.
+#' Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I. A
+#' multi-response sequential sampling model of the order and timing of
+#' selections. Manuscript.
 #'
 #' @keywords internal
 "_PACKAGE"
