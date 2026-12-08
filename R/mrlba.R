@@ -28,10 +28,29 @@
 #'   not finished by the last RT. With one selection per trial the functions
 #'   give the same values as [rtdists::dLBA()] and [rtdists::rLBA()].
 #'
+#'   In the notation of the section "The likelihood" of [MRRDM], where it is
+#'   derived (Equation 8), the density of the selections
+#'   \eqn{\mathbf{c} = (c_1, \ldots, c_k)} at the decision times
+#'   \eqn{T_r = RT_r - t_0} is
+#'   \deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k} f_{c_r}(T_r)
+#'     \prod_{j \notin \mathcal{S}_k} S_j(T_k),
+#'     \quad 0 < T_1 < \cdots < T_k,}
+#'   where \eqn{f_j} and \eqn{S_j = 1 - F_j} are the density and the survival
+#'   function of the finishing time of LBA accumulator \eqn{j} (Brown &
+#'   Heathcote, 2008; see [rtdists::dlba_norm()]), and \eqn{\mathcal{S}_k} is
+#'   the set of selected accumulators.
+#'
 #'   With `reset`, a selection sets the evidence of every accumulator that is
 #'   still racing to the given value, and each selection is a new race that
 #'   starts when the one before ends: the accumulators rise from `reset` at a
-#'   newly drawn drift rate.
+#'   newly drawn drift rate. With \eqn{\Delta_r = T_r - T_{r-1}} the duration
+#'   of selection \eqn{r} (\eqn{T_0 = 0}) and \eqn{R_r} the set of
+#'   accumulators still racing after it, the density is then
+#'   \deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k} \left[
+#'     f_{c_r}^{(r)}(\Delta_r) \prod_{j \in R_r} S_j^{(r)}(\Delta_r) \right],}
+#'   where \eqn{f_j^{(1)}} and \eqn{S_j^{(1)}} are the functions above, and
+#'   for \eqn{r \ge 2} they are those of an LBA accumulator that starts at
+#'   `reset` (no start point variability) with the threshold `b`.
 #'
 #'   The following arguments are allowed as `...` drift rate parameters:
 #'   * `mean_v`, `sd_v`: mean and standard deviation of the normal

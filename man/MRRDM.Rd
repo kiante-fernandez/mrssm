@@ -155,6 +155,279 @@ value close to \code{b}) lets the later selections start from there. The first
 selection is not affected. The density has a closed form, also when the
 drift rates change between selections.}
 }
+\section{The likelihood}{
+
+The density is that of Fernandez et al., and Equations 1 to 24 below are
+theirs, with their numbers. What the package adds to their model (start
+point variability, a variable non-decision time, and resets) follows them.
+
+\subsection{Notation and assumptions}{
+A trial has \eqn{N} accumulators, one per response alternative, and
+\eqn{k \le N} selections: accumulator \eqn{c_r} is selected at the decision
+time \eqn{T_r}, with \eqn{T_1 < T_2 < \cdots < T_k}. \code{response} holds
+\eqn{\mathbf{c} = (c_1, \ldots, c_k)} and \code{rt} the observed times
+\eqn{RT_r = T_r + t_0}. The non-decision time \eqn{t_0} is the same for
+every selection, so the density is evaluated at \eqn{T_r = RT_r - t_0} and
+is 0 unless \eqn{RT_1 > t_0}. The evidence \eqn{X_j(t)} of accumulator
+\eqn{j} starts at \eqn{X_j(0) = 0}, and the accumulator finishes when its
+evidence first reaches the threshold \eqn{b > 0}, at the first-passage time
+\deqn{D_j = \inf\{t > 0 : X_j(t) \ge b\}, \qquad (1)}
+which has the density \eqn{f_j}, the distribution function \eqn{F_j} and
+the survival function \eqn{S_j = 1 - F_j}.
+\eqn{\mathcal{S}_r = \{c_1, \ldots, c_r\}} is the set of accumulators
+selected by selection \eqn{r}, and \eqn{R_r} is the set of accumulators
+still racing after it, with \eqn{R_0 = \{1, \ldots, N\}}. (The paper writes
+\eqn{A_r} for this set; here \code{A} is the start point interval.)
+\eqn{\Delta_r = T_r - T_{r-1}}, with \eqn{T_0 = 0}, is the duration of
+selection \eqn{r}.
+
+There are four assumptions. A1, independence: the noise that drives each
+accumulator is independent of the noise that drives the others. A2, no
+reset: after a selection the other accumulators continue from the evidence
+they have. A3, stationarity: the parameters of an accumulator do not change
+across selections. A4, removal: a selected accumulator leaves the race.}
+
+\subsection{Stationary accumulation}{
+In a race with one response, the joint density of response \eqn{i} at time
+\eqn{t} is the density of accumulator \eqn{i} finishing at \eqn{t} times
+the probability that no other accumulator has finished by then,
+\deqn{p(i, t) = f_i(t) \prod_{j \ne i} S_j(t). \qquad (2)}
+With several selections, the chain rule gives one term per selection,
+\deqn{p(\mathbf{c}, \mathbf{T}) = p(c_1, T_1) \prod_{r=2}^{k}
+  p(c_r, T_r \mid \mathcal{S}_{r-1}, T_{1:r-1}), \qquad (3)}
+the first of which is a race among all \eqn{N} accumulators,
+\deqn{p(c_1, T_1) = f_{c_1}(T_1) \prod_{j \in R_1} S_j(T_1). \qquad (4)}
+An accumulator \eqn{j} that is still racing at the start of selection
+\eqn{r} has not finished by \eqn{T_{r-1}}. Given that, its first-passage
+time has the density and the survival function
+\deqn{f_j(t \mid D_j > T_{r-1}) = \frac{f_j(t)}{S_j(T_{r-1})},
+  \quad t > T_{r-1}, \qquad (5)}
+\deqn{P(D_j > t \mid D_j > T_{r-1}) = \frac{S_j(t)}{S_j(T_{r-1})},
+  \quad t \ge T_{r-1}. \qquad (6)}
+Equation 2 for the accumulators still racing, with these two functions,
+is the density of selection \eqn{r}:
+\deqn{p(c_r, T_r \mid \mathcal{S}_{r-1}, T_{1:r-1}) =
+  \frac{f_{c_r}(T_r)}{S_{c_r}(T_{r-1})}
+  \prod_{j \in R_r} \frac{S_j(T_r)}{S_j(T_{r-1})}. \qquad (7)}
+In the product of Equations 4 and 7 the survival terms telescope. The
+accumulator selected at \eqn{r \ge 2} contributes
+\eqn{S_{c_r}(T_1) \cdot S_{c_r}(T_2) / S_{c_r}(T_1) \cdots
+S_{c_r}(T_{r-1}) / S_{c_r}(T_{r-2}) = S_{c_r}(T_{r-1})} before selection
+\eqn{r} and \eqn{f_{c_r}(T_r) / S_{c_r}(T_{r-1})} in it, which is
+\eqn{f_{c_r}(T_r)} in all. In the same way an accumulator that is never
+selected contributes \eqn{S_j(T_k)}. The joint density is therefore
+\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k} f_{c_r}(T_r)
+  \prod_{j \notin \mathcal{S}_k} S_j(T_k),
+  \quad 0 < T_1 < \cdots < T_k, \qquad (8)}
+the joint density of the \eqn{k} smallest of \eqn{N} independent
+first-passage times. This is the density that \code{dMRRDM} returns when the
+drift rates do not change, and the density that \code{\link[=dMRLBA]{dMRLBA()}} returns.
+
+The probability of the order \eqn{(c_1, \ldots, c_k)}, at any times, is the
+integral of Equation 8 over the times,
+\deqn{P(c_1, \ldots, c_k) = \int_0^\infty \int_0^{T_k} \cdots \int_0^{T_2}
+  \prod_{r=1}^{k} f_{c_r}(T_r) \prod_{j \notin \mathcal{S}_k} S_j(T_k)
+  \, dT_1 \cdots dT_{k-1} \, dT_k,}
+and the probability of a set of selected accumulators, in any order, is the
+sum of this over the \eqn{k!} orders of the set. The package has no
+function for these probabilities.}
+
+\subsection{Nonstationary accumulation}{
+Now the drift rate of an accumulator is constant within a selection and can
+change when a selection is made, so A3 is given up. The survival terms no
+longer telescope, and by A2 an accumulator that is still racing starts
+selection \eqn{r} from the evidence it had at the end of selection
+\eqn{r - 1}. Let \eqn{g_j(x, t \mid x_0, \theta)} be the sub-density of
+accumulator \eqn{j}: the density of its evidence being \eqn{x} at time
+\eqn{t} without having reached the threshold, from the start \eqn{x_0} and
+with the parameters \eqn{\theta}. There is no lower boundary, so \eqn{x}
+ranges over \eqn{(-\infty, b)} and
+\deqn{S_j(t \mid x_0, \theta) = \int_{-\infty}^{b}
+  g_j(x, t \mid x_0, \theta) \, dx. \qquad (9)}
+At the start of selection \eqn{r}, each accumulator \eqn{j} that is still
+racing has a distribution of evidence \eqn{p_j^{(r)}(x)} on
+\eqn{(-\infty, b)}. Every accumulator starts selection 1 at 0, so at the
+start of selection 2
+\deqn{p_j^{(2)}(x) = \frac{g_j(x, \Delta_1 \mid 0, \theta_j^{(1)})}
+  {S_j(\Delta_1 \mid 0, \theta_j^{(1)})}, \quad x < b, \qquad (10)}
+and for \eqn{r \ge 3}, carrying the evidence through selection \eqn{r - 1}
+and conditioning on not having finished,
+\deqn{p_j^{(r)}(x) = \frac{\int_{-\infty}^{b}
+  g_j(x, \Delta_{r-1} \mid x', \theta_j^{(r-1)}) \, p_j^{(r-1)}(x') \, dx'}
+  {\int_{-\infty}^{b} S_j(\Delta_{r-1} \mid x', \theta_j^{(r-1)}) \,
+  p_j^{(r-1)}(x') \, dx'}, \quad x < b. \qquad (11)}
+Averaging over this evidence gives the effective first-passage density and
+survival function of selection \eqn{r},
+\deqn{\widetilde{f}_j^{(r)}(\Delta_r) = \int_{-\infty}^{b}
+  f_j(\Delta_r \mid x, \theta_j^{(r)}) \, p_j^{(r)}(x) \, dx, \qquad (12)}
+\deqn{\widetilde{S}_j^{(r)}(\Delta_r) = \int_{-\infty}^{b}
+  S_j(\Delta_r \mid x, \theta_j^{(r)}) \, p_j^{(r)}(x) \, dx, \qquad (13)}
+where \eqn{f_j(\cdot \mid x, \theta)} and \eqn{S_j(\cdot \mid x, \theta)}
+are those of an accumulator that starts at \eqn{x}; for \eqn{r = 1} they
+are those of the start at 0. The denominator of Equation 11 is
+\eqn{\widetilde{S}_j^{(r-1)}(\Delta_{r-1})}. The density of selection
+\eqn{r} has the form of the stationary case with the effective functions,
+\deqn{p(c_r, T_r \mid \mathcal{S}_{r-1}, T_{1:r-1}) =
+  \widetilde{f}_{c_r}^{(r)}(\Delta_r)
+  \prod_{j \in R_r} \widetilde{S}_j^{(r)}(\Delta_r), \qquad (14)}
+and the joint density is
+\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k} \left[
+  \widetilde{f}_{c_r}^{(r)}(\Delta_r)
+  \prod_{j \in R_r} \widetilde{S}_j^{(r)}(\Delta_r) \right]. \qquad (15)}
+This is the density that \code{dMRRDM} returns when the drift rates change.}
+
+\subsection{The racing diffusion model}{
+Each accumulator is a Wiener process with the drift rate \eqn{\mu_j} and
+the diffusion coefficient \eqn{\sigma} (the argument \code{s}),
+\deqn{dX_j(t) = \mu_j \, dt + \sigma \, dW_j(t), \quad X_j(0) = 0,
+  \qquad (16)}
+with \eqn{\mu_j > 0}. Its first-passage time has the Wald density
+\deqn{f_j(t) = \frac{b}{\sqrt{2 \pi \sigma^2 t^3}}
+  \exp\left( -\frac{(b - \mu_j t)^2}{2 \sigma^2 t} \right),
+  \quad t > 0, \qquad (17)}
+and the distribution function
+\deqn{F_j(t) = \Phi\left( \frac{\mu_j t - b}{\sigma \sqrt{t}} \right) +
+  \exp\left( \frac{2 \mu_j b}{\sigma^2} \right)
+  \Phi\left( -\frac{\mu_j t + b}{\sigma \sqrt{t}} \right), \qquad (18)}
+where \eqn{\Phi} is the standard normal distribution function. With drift
+rates that do not change, Equation 8 is then
+\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k}
+  \frac{b}{\sqrt{2 \pi \sigma^2 T_r^3}}
+  \exp\left( -\frac{(b - \mu_{c_r} T_r)^2}{2 \sigma^2 T_r} \right)
+  \prod_{j \notin \mathcal{S}_k} S_j(T_k), \qquad (19)}
+with \eqn{S_j(T_k) = 1 - F_j(T_k)} from Equation 18, and the log-likelihood
+of the parameters \eqn{\theta} for \eqn{n} trials, indexed by \eqn{i}, is
+\deqn{\ell(\theta) = \sum_{i=1}^{n} \left[ \sum_{r=1}^{k}
+  \log f_{c_r^{(i)}}(T_r^{(i)}) +
+  \sum_{j \notin \mathcal{S}_k^{(i)}} \log S_j(T_k^{(i)}) \right],
+  \qquad (20)}
+which is \code{sum(log(dMRRDM(...)))}.
+
+When the drift rates change, the sub-density is needed. For a Wiener
+process with the drift rate \eqn{\mu} that starts at \eqn{x_0 < b}, the
+density of the evidence that has not reached \eqn{b} is
+\deqn{g(x, t \mid x_0, \mu) = \frac{1}{\sigma \sqrt{2 \pi t}} \left[
+  \exp\left( -\frac{(x - x_0 - \mu t)^2}{2 \sigma^2 t} \right) \right.}
+\deqn{\left. - \exp\left( \frac{2 \mu (b - x_0)}{\sigma^2} \right)
+  \exp\left( -\frac{(x - 2b + x_0 - \mu t)^2}{2 \sigma^2 t} \right)
+  \right] \qquad (21)}
+for \eqn{x < b} and \eqn{t > 0}. The effective functions of selection
+\eqn{r} (Equations 12 and 13) use the density and the distribution function
+of a process that starts at \eqn{x}, with the drift rate
+\eqn{\mu_j^{(r)}} and the distance \eqn{b - x} to go:
+\deqn{f_j(\Delta_r \mid x, \mu_j^{(r)}) =
+  \frac{b - x}{\sqrt{2 \pi \sigma^2 \Delta_r^3}}
+  \exp\left( -\frac{(b - x - \mu_j^{(r)} \Delta_r)^2}
+  {2 \sigma^2 \Delta_r} \right), \qquad (22)}
+\deqn{F_j(\Delta_r \mid x, \mu_j^{(r)}) =
+  \Phi\left( \frac{\mu_j^{(r)} \Delta_r - (b - x)}
+  {\sigma \sqrt{\Delta_r}} \right)}
+\deqn{+ \exp\left( \frac{2 \mu_j^{(r)} (b - x)}{\sigma^2} \right)
+  \Phi\left( -\frac{\mu_j^{(r)} \Delta_r + (b - x)}
+  {\sigma \sqrt{\Delta_r}} \right). \qquad (23)}
+Equations 21 to 23 hold for a drift rate of either sign. The joint density
+is Equation 15, with the integrals of Equations 11 to 13 computed by
+Gauss-Legendre quadrature with 100 nodes on \eqn{[-10 \sigma, b)}: the
+evidence of an accumulator that has not finished can be anywhere below
+\eqn{b}, and the integral is cut off 10 units of \eqn{\sigma} below 0.}
+
+\subsection{Drift rates and competition}{
+Let \eqn{\nu_j^{(r)}} be the drift rate given in \code{v} for accumulator
+\eqn{j} in selection \eqn{r}, and \eqn{\gamma_r} the value of \code{gamma} for
+that selection. The drift rate of the accumulator is
+\deqn{\mu_j^{(r)} = \nu_j^{(r)} - \gamma_r
+  \max_{i \in R_{r-1} \setminus \{j\}} \nu_i^{(r)},}
+and \eqn{\mu_j^{(r)} = \nu_j^{(r)}} for an accumulator with no competitor
+left. In the paper the drift rate given is proportional to the value of the
+item, \eqn{\nu_j^{(r)} = v_r \cdot \mathrm{val}_j}, where \eqn{v_r > 0} is
+the drift rate per unit of value at selection \eqn{r}, so that
+\deqn{\mu_j^{(r)} = v_r \cdot (\mathrm{val}_j - \gamma m_j^{(r)}), \quad
+  m_j^{(r)} = \max_{i \in R_{r-1} \setminus \{j\}} \mathrm{val}_i,
+  \qquad (24)}
+where \eqn{m_j^{(r)}} is the value of the best competitor of \eqn{j} among
+the items still racing at the start of selection \eqn{r}. With
+\eqn{\gamma = 0} the accumulators are independent. With \eqn{\gamma = 1}
+the drift rate is proportional to the advantage of the item over its best
+competitor, and only the best item still racing has a positive drift rate.
+An item worth less than \eqn{\gamma m_j^{(r)}} has a negative drift rate
+and moves away from the threshold. The supplement of the paper has the
+version with one \eqn{\gamma_r} per selection.
+
+With \eqn{\gamma \ne 0} the drift rates change at every selection, also
+when the \eqn{\nu_j^{(r)}} do not: when the best competitor of \eqn{j} is
+selected, \eqn{m_j} goes down and the drift rate of \eqn{j} goes up. The
+density is then always Equation 15. It still factors as in Equation 15
+because, within a selection, the drift rates are fixed by the parameters
+and by the selections observed before it, not by the evidence of the other
+accumulators. The noise of the accumulators is independent, and A1 holds.}
+
+\subsection{Additions in this package}{
+\emph{Start point variability.} With \code{A} > 0 the evidence of an accumulator at
+the start of the trial is uniform in \eqn{[0, A]} instead of 0. When the
+drift rates do not change, \eqn{f_j} and \eqn{F_j} in Equation 8 are the
+density and the distribution function of the Wald with a uniform start
+(Tillman et al., 2020), computed by \code{\link[rtdists:single-RDM]{rtdists::dwald()}} and
+\code{\link[rtdists:single-RDM]{rtdists::pwald()}}. When they change, only the first selection is
+affected: \eqn{f_j}, \eqn{S_j} and \eqn{g_j} from the start 0, in Equations
+10, 12 and 13, are replaced by their averages over the start,
+\deqn{\bar{f}_j(t) = \frac{1}{A} \int_0^A f_j(t \mid x_0, \mu) \, dx_0,
+  \quad \bar{S}_j(t) = \frac{1}{A} \int_0^A S_j(t \mid x_0, \mu) \, dx_0,}
+\deqn{\bar{g}_j(x, t) = \frac{1}{A} \int_0^A g(x, t \mid x_0, \mu)
+  \, dx_0.}
+The first and the third have closed forms. With \eqn{\phi} the standard
+normal density and \eqn{z_d = (d - \mu t) / (\sigma \sqrt{t})},
+\deqn{\bar{f}_j(t) = \frac{1}{A} \left[
+  \mu \left\{ \Phi(z_b) - \Phi(z_{b-A}) \right\} +
+  \frac{\sigma}{\sqrt{t}} \left\{ \phi(z_{b-A}) - \phi(z_b) \right\}
+  \right],}
+\deqn{\bar{g}_j(x, t) = \frac{1}{A} \left[
+  \Phi\left( \frac{x - \mu t}{\sigma \sqrt{t}} \right) -
+  \Phi\left( \frac{x - A - \mu t}{\sigma \sqrt{t}} \right) \right.}
+\deqn{\left. - \exp\left( \frac{2 \mu (x - b)}{\sigma^2} \right) \left\{
+  \Phi\left( \frac{x - 2b + \mu t + A}{\sigma \sqrt{t}} \right) -
+  \Phi\left( \frac{x - 2b + \mu t}{\sigma \sqrt{t}} \right)
+  \right\} \right].}
+\eqn{\bar{S}_j(t)} is computed by Gauss-Legendre quadrature with 100
+nodes, because its closed form divides by the drift rate and is inaccurate
+for a drift rate near 0.
+
+\emph{Variability of the non-decision time.} With \code{st0} > 0 the non-decision
+time of a trial is uniform in \eqn{[t_0, t_0 + \mathrm{st}_0]}, and the
+density is averaged over it,
+\deqn{p(\mathbf{c}, \mathbf{RT}) = \frac{1}{\mathrm{st}_0}
+  \int_0^{\mathrm{st}_0} p(\mathbf{c}, \mathbf{RT} - t_0 - u) \, du,}
+where the density on the right is the one above, of the decision times. The
+integral is computed with \code{\link[stats:integrate]{stats::integrate()}}, as in \pkg{rtdists}.
+
+\emph{Resets.} With \code{reset}, A2 is replaced: a selection sets the evidence of
+every accumulator \eqn{j} that is still racing to \eqn{\rho_j}, the value
+of \code{reset}, so that each selection is a new race. The distribution of
+evidence in Equation 15 is then a known value, and
+\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k} \left[
+  f_{c_r}(\Delta_r \mid x_{c_r}^{(r)}, \mu_{c_r}^{(r)})
+  \prod_{j \in R_r} S_j(\Delta_r \mid x_j^{(r)}, \mu_j^{(r)}) \right],}
+where \eqn{x_j^{(r)} = \rho_j} for \eqn{r \ge 2}, so that the functions
+are Equations 22 and 23 with \eqn{x = \rho_j}, and for \eqn{r = 1} the
+functions are those of the start of the trial (0, or uniform in
+\eqn{[0, A]}). No integral over the evidence is needed.}
+
+\subsection{Random generation}{
+\code{rMRRDM} draws the finishing times themselves and takes no steps in time.
+From the evidence \eqn{x}, an accumulator with the drift rate \eqn{\mu}
+reaches \eqn{b} after an inverse Gaussian time with the mean
+\eqn{(b - x) / |\mu|} and the shape \eqn{(b - x)^2 / \sigma^2}. An
+accumulator with \eqn{\mu < 0} reaches \eqn{b} at all only with
+probability \eqn{\exp(2 \mu (b - x) / \sigma^2)} when the drift rates
+change, and never when they do not (as in \pkg{rtdists}). When the drift
+rates change, the evidence \eqn{x'} of an accumulator that is still racing
+after a selection of duration \eqn{\Delta} is drawn from the normal
+distribution with the mean \eqn{x + \mu \Delta} and the variance
+\eqn{\sigma^2 \Delta}, and is kept with probability
+\eqn{1 - \exp(-2 (b - x)(b - x') / (\sigma^2 \Delta))}, the probability
+that a path between \eqn{x} and \eqn{x'} stayed below \eqn{b}; otherwise
+it is drawn again.}
+}
+
 \examples{
 ## generate random MR-RDM data: 3 of 4 accumulators are selected per trial
 v <- c(2.4, 1.6, 1.2, 0.8)
