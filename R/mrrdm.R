@@ -274,9 +274,24 @@
 #'   {\sigma \sqrt{\Delta_r}} \right). \qquad (23)}
 #' Equations 21 to 23 hold for a drift rate of either sign. The joint density
 #' is Equation 15, with the integrals of Equations 11 to 13 computed by
-#' Gauss-Legendre quadrature with 100 nodes on \eqn{[-10 \sigma, b)}: the
-#' evidence of an accumulator that has not finished can be anywhere below
-#' \eqn{b}, and the integral is cut off 10 units of \eqn{\sigma} below 0.}
+#' Gauss-Legendre quadrature.
+#'
+#' The evidence of an accumulator that has not finished can be anywhere below
+#' \eqn{b}, so the quadrature needs a range. Here the range follows each
+#' accumulator: after a selection of duration \eqn{\Delta} with the drift
+#' rate \eqn{\mu}, evidence that was between \eqn{l} and \eqn{u} is between
+#' \eqn{\min(l + \mu \Delta, b) - 8 \sigma \sqrt{\Delta}} and
+#' \eqn{\min(b, u + \mu \Delta + 8 \sigma \sqrt{\Delta})}, up to a normal tail
+#' beyond 8 standard deviations; the trial starts with \eqn{l = 0} and
+#' \eqn{u = A}. The number of nodes on a range is 3 for each standard
+#' deviation \eqn{\sigma \sqrt{\Delta}} of the shorter of the two selections
+#' next to it, and at least 20 and at most 400. With 400 nodes the density is
+#' no longer exact when two selections are less than about 1 ms apart. The
+#' fits in the paper used a fixed range instead, 100 nodes on
+#' \eqn{[-10 \sigma, b)}, which loses the probability of an accumulator whose
+#' evidence falls below \eqn{-10 \sigma} (a strongly negative drift rate over
+#' a long trial) and is too coarse for selections a few hundredths of a
+#' second apart.}
 #'
 #' \subsection{Drift rates and competition}{
 #' Let \eqn{\nu_j^{(r)}} be the drift rate given in `v` for accumulator

@@ -82,8 +82,8 @@ wald_surv_start <- function(t, A, b, v) {
     return(wald_surv_from(t, 0, b, v))
   }
   n <- max(length(t), length(A), length(b), length(v))
-  x0 <- outer(rep_len(A, n), (QUAD$nodes + 1) / 2)
-  drop(wald_surv_from(t, x0, b, v) %*% (QUAD$weights / 2))
+  q <- legendre(START_NODES)
+  drop(wald_surv_from(t, outer(rep_len(A, n), q$nodes), b, v) %*% q$weights)
 }
 
 position_start <- function(x, t, A, b, v) {
@@ -111,22 +111,50 @@ diffusion_cdf <- function(rt, A, b, t0, v) {
   ifelse(t > 0, 1 - wald_surv_start(pmax(t, 0), A, b, v), 0)
 }
 
-# ponytail: fixed quadrature order and lower limit; make them arguments if a
-# fit needs more accuracy (selections milliseconds apart, thresholds > 10)
-QUAD_ORDER <- 100
-QUAD_LOWER <- -10
-QUAD <- statmod::gauss.quad(QUAD_ORDER, kind = "legendre")
+# The grid of evidence values follows each accumulator. After a selection of
+# duration t with drift rate v, evidence that was in [lo, hi] is in
+# [min(lo + v t, b) - REACH sqrt(t), min(b, hi + v t + REACH sqrt(t))], up to
+# a normal tail beyond REACH standard deviations. The number of nodes is
+# PER_SD for each standard deviation of the narrower of the two kernels the
+# grid meets: the one that carries evidence onto it and the one that carries
+# it on.
+# ponytail: at most QUAD_NODES[2] nodes, which stops resolving the kernel
+# when two selections are less than about 1 ms apart; raise it (the cost
+# grows with its square) if such trials matter
+QUAD_REACH <- 8
+QUAD_PER_SD <- 3
+QUAD_NODES <- c(20, 400)
+START_NODES <- 100
+
+# Gauss-Legendre nodes and weights on [0, 1], kept for each number asked for.
+quad_rules <- new.env(parent = emptyenv())
+legendre <- function(n) {
+  key <- as.character(n)
+  if (is.null(quad_rules[[key]])) {
+    q <- statmod::gauss.quad(n, kind = "legendre")
+    quad_rules[[key]] <- list(nodes = (q$nodes + 1) / 2,
+                              weights = q$weights / 2)
+  }
+  quad_rules[[key]]
+}
+
+# position_density() for each pair of an end x and a start x0.
+position_kernel <- function(x, t, x0, b, v) {
+  end <- x - v * t
+  image <- rep(2 * v * (b - x0), each = length(x))
+  (exp(-outer(end, x0, "-")^2 / (2 * t)) -
+     exp(image - outer(end - 2 * b, x0, "+")^2 / (2 * t))) / sqrt(2 * pi * t)
+}
 
 # Density of one trial; drift is selections x accumulators.
 diffusion_trial <- function(gap, response, drift, A, b) {
   k <- length(gap)
-  half <- (b - 1e-6 - QUAD_LOWER) / 2
-  nodes <- outer(QUAD$nodes, half) + rep(half + QUAD_LOWER, each = QUAD_ORDER)
-  weights <- outer(QUAD$weights, half)
-
   racing <- rep(TRUE, length(b))
-  # position density of each racing accumulator, given it has not finished
-  position <- vector("list", length(b))
+  # where the evidence of each racing accumulator is: an interval, and on it
+  # the nodes x with the probability at each, given it has not finished
+  lo <- numeric(length(b))
+  hi <- A
+  at <- vector("list", length(b))
   out <- 1
   for (i in seq_len(k)) {
     t <- gap[i]
@@ -135,32 +163,35 @@ diffusion_trial <- function(gap, response, drift, A, b) {
     out <- out * if (i == 1) {
       wald_pdf_start(t, A[acc], b[acc], v[acc])
     } else {
-      sum(weights[, acc] * position[[acc]] *
-            wald_pdf_from(t, nodes[, acc], b[acc], v[acc]))
+      sum(at[[acc]]$p * wald_pdf_from(t, at[[acc]]$x, b[acc], v[acc]))
     }
     racing[acc] <- FALSE
     for (j in which(racing)) {
-      x <- nodes[, j]
-      if (i == 1) {
-        surv <- wald_surv_start(t, A[j], b[j], v[j])
-        moved <- position_start(x, t, A[j], b[j], v[j])
+      from <- at[[j]]
+      surv <- if (i == 1) {
+        wald_surv_start(t, A[j], b[j], v[j])
       } else {
-        from <- weights[, j] * position[[j]]
-        surv <- sum(from * wald_surv_from(t, x, b[j], v[j]))
-        if (i < k) {
-          kernel <- outer(x, x, function(x, x0) {
-            position_density(x, t, x0, b[j], v[j])
-          })
-          moved <- as.vector(kernel %*% from)
-        }
+        sum(from$p * wald_surv_from(t, from$x, b[j], v[j]))
       }
       out <- out * surv
       if (!is.finite(out) || out <= 0) {
         return(max(out, 0))
       }
-      if (i < k) {
-        position[[j]] <- moved / surv
+      if (i == k) {
+        next
       }
+      lo[j] <- min(lo[j] + v[j] * t, b[j]) - QUAD_REACH * sqrt(t)
+      hi[j] <- min(b[j], hi[j] + v[j] * t + QUAD_REACH * sqrt(t))
+      width <- hi[j] - lo[j]
+      n <- ceiling(QUAD_PER_SD * width / sqrt(min(t, gap[i + 1])))
+      q <- legendre(min(max(n, QUAD_NODES[1]), QUAD_NODES[2]))
+      x <- lo[j] + width * q$nodes
+      moved <- if (i == 1) {
+        position_start(x, t, A[j], b[j], v[j])
+      } else {
+        as.vector(position_kernel(x, t, from$x, b[j], v[j]) %*% from$p)
+      }
+      at[[j]] <- list(x = x, p = width * q$weights * moved / surv)
     }
   }
   out
