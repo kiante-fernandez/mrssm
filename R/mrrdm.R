@@ -170,8 +170,9 @@
 #'   * With `st0`, the average over the non-decision time is taken by a
 #'     Gauss-Legendre rule with 30 nodes in place of [stats::integrate()],
 #'     over the non-decision times at which the first RT of the trial is
-#'     possible. `st0` can then be a parameter. Every trial with `st0` is
-#'     computed 30 times, which is slow when the drift rates change.
+#'     possible. `st0` can then be a parameter; keep it above 0 with a
+#'     bound. Every trial with `st0` is computed 30 times, which is slow
+#'     when the drift rates change.
 #'   * A `drift_fun`, and the `pdf` and `cdf` given to `dMRrace`, cannot
 #'     compare parameters either: no `if`, `ifelse`, `pmax` or `pmin` on them
 #'     (`min` and `max` work), and `RTMB::pnorm()` in place of
@@ -611,7 +612,7 @@ dMRRDM <- function(rt, response, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
   pars <- list(A = A, b = b, t0 = t0, v = v, s = s)
   # rtdists cannot be taped; under AD the accumulators are those of the
   # changing-drift case, where a negative drift rate can finish
-  ad <- any_ad(pars)
+  ad <- any_ad(pars, st0, reset)
   mr_race(rt, response, pars = pars, drift = "v",
           pdf = if (ad) with_s(diffusion_pdf) else rtdists::dwald,
           cdf = if (ad) with_s(diffusion_cdf) else rtdists::pwald,

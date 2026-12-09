@@ -47,7 +47,8 @@
 #'
 #'   `st0`, `deadline` and selections that were not made (`NA`) are as in
 #'   [dMRRDM()], and so are gradients by automatic differentiation: `pdf` and
-#'   `cdf` then need to be functions that \pkg{RTMB} can record. With
+#'   `cdf` then need to be functions that \pkg{RTMB} can record, and with
+#'   `st0` the average assumes that no accumulator finishes before `t0`. With
 #'   `each = TRUE` the selections a trial does not have are then 1, not `NA`.
 #'
 #' @return The density of each trial (a vector with one element per row of

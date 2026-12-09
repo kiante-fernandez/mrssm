@@ -112,7 +112,8 @@ process at each selection, for example).
 
 \code{st0}, \code{deadline} and selections that were not made (\code{NA}) are as in
 \code{\link[=dMRRDM]{dMRRDM()}}, and so are gradients by automatic differentiation: \code{pdf} and
-\code{cdf} then need to be functions that \pkg{RTMB} can record. With
+\code{cdf} then need to be functions that \pkg{RTMB} can record, and with
+\code{st0} the average assumes that no accumulator finishes before \code{t0}. With
 \code{each = TRUE} the selections a trial does not have are then 1, not \code{NA}.
 }
 \examples{

@@ -6,7 +6,8 @@
 # only where the choice is a check of the arguments or changes nothing but
 # the numerical accuracy.
 is_ad <- function(x) {
-  inherits(x, "advector")
+  # an AD value is stored as a complex number: the quick test first
+  is.complex(x) && inherits(x, "advector")
 }
 
 any_ad <- function(...) {
@@ -36,7 +37,7 @@ dnorm <- function(x, mean = 0, sd = 1) {
 # A list of single values as a vector; c() loses the AD type if the first
 # value is a plain number.
 combine <- function(x) {
-  if (any(vapply(x, is_ad, NA))) {
+  if (any_ad(x)) {
     x <- lapply(x, RTMB::advector)
   }
   do.call(c, x)
@@ -44,7 +45,7 @@ combine <- function(x) {
 
 # min() of two values; with a plain number first it does not take an AD one.
 lower_of <- function(x, y) {
-  if (is_ad(x) || is_ad(y)) min(combine(list(x, y))) else min(x, y)
+  min(combine(list(x, y)))
 }
 
 # x[...] <- value; assigning an AD value into plain numbers loses its type.
@@ -193,7 +194,7 @@ mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
   chosen <- selected(data$response, ncol(pars$b))
   time <- cbind(data$rt, data$end)
   average <- function(density) {
-    with_st0(density, time, st0, pars$t0[, 1], any_ad(pars))
+    with_st0(density, time, st0, pars$t0[, 1])
   }
   if (is.null(reset)) {
     if (each || any(vapply(pars, is.list, NA))) {
@@ -210,7 +211,8 @@ mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
   }
   # only the first race depends on the non-decision time
   out <- races(time, seq_len(nn))
-  out[, 1] <- average(function(rt, i) races(rt, i, 1)[, 1])
+  out <- put(out, average(function(rt, i) races(rt, i, 1)[, 1]),
+             seq_len(nn), 1)
   if (!is_ad(out)) {
     out[col(out) > data$made + data$censored] <- NA
   }
@@ -218,7 +220,7 @@ mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
 }
 
 # The densities below are function(rt, i): trials i at the RTs in rt, whose
-# last column is when each trial stopped.
+# last column is when each trial stopped. With st0 under AD, rt is AD too.
 
 accumulator <- function(f, time, pars, trial, acc, selection = NULL) {
   if (length(trial) == 0) {
@@ -269,7 +271,8 @@ reset_density <- function(data, pars, reset, pdf, cdf) {
       won <- response[i, j]
       waited <- is.na(won) & data$censored[i] & data$made[i] == j - 1
       p <- if (j == 1) pars else later
-      until <- rt[cbind(seq_along(i), ifelse(waited, k + 1, j))]
+      until <- rt[, j]
+      until[waited] <- rt[waited, k + 1]
       time <- if (j == 1) until else until - rt[, j - 1]
       first <- which(!is.na(won))
       out <- put(out, accumulator(pdf, time[first], p, i[first], won[first],
@@ -296,13 +299,14 @@ reset_matrix <- function(reset, pars) {
 
 # Averages the density over t0 uniform in [t0, t0 + st0]: with integrate(),
 # as rtdists does, or under AD with a rule that can be recorded.
-with_st0 <- function(density, rt, st0, t0, ad) {
+with_st0 <- function(density, rt, st0, t0) {
   nn <- nrow(rt)
   if (!is.numeric(st0) || anyNA(value_of(st0)) || any(value_of(st0) < 0)) {
     stop("st0 needs to be a numeric vector with values >= 0.", call. = FALSE)
   }
   st0 <- rep(st0, length.out = nn)
-  fixed <- value_of(st0) == 0
+  # a parameter is never taken as 0: its value changes after the recording
+  fixed <- !is_ad(st0) & value_of(st0) == 0
   if (all(fixed)) {
     return(density(rt, seq_len(nn)))
   }
@@ -310,33 +314,36 @@ with_st0 <- function(density, rt, st0, t0, ad) {
   if (any(fixed)) {
     out <- put(out, density(rt[fixed, , drop = FALSE], which(fixed)), fixed)
   }
-  for (i in which(!fixed)) {
-    if (ad) {
-      out <- put(out, st0_rule(density, rt, st0[i], t0[i], i), i)
-      next
-    }
-    earlier <- function(u) {
-      rows <- rep(i, length(u))
-      density(pmax(rt[rows, , drop = FALSE] - u, 0), rows)
-    }
-    out[i] <- stats::integrate(earlier, 0, st0[i])$value / st0[i]
+  todo <- which(!fixed)
+  # integrate() takes plain numbers only
+  taped <- any_ad(st0, t0, density(rt[todo, , drop = FALSE], todo))
+  average <- if (taped) st0_rule else st0_integral
+  for (i in todo) {
+    out <- put(out, average(density, rt, st0[i], t0[i], i), i)
   }
   out
 }
 
-# The average for trial i by a Gauss-Legendre rule, over the non-decision
-# times at which its first event is possible. Beyond them the density is 0,
-# or 1 for a trial without a selection (nothing can have finished).
+st0_integral <- function(density, rt, st0, t0, i) {
+  earlier <- function(u) {
+    rows <- rep(i, length(u))
+    density(pmax(rt[rows, , drop = FALSE] - u, 0), rows)
+  }
+  stats::integrate(earlier, 0, st0)$value / st0
+}
+
+# The average for trial i by a Gauss-Legendre rule over the share of
+# [0, st0] in which its first event is possible. Beyond it the density is
+# 0, or 1 for a trial without a selection (nothing can have finished).
 ST0_NODES <- 30
 st0_rule <- function(density, rt, st0, t0, i) {
   none <- is.na(rt[i, 1])
   first <- if (none) rt[i, ncol(rt)] else rt[i, 1]
-  top <- max(lower_of(st0, first - t0), 0)
+  share <- max(lower_of(1, (first - t0) / st0), 0)
   q <- legendre(ST0_NODES)
-  u <- top * q$nodes
-  earlier <- do.call(cbind, lapply(seq_len(ncol(rt)), function(j) rt[i, j] - u))
-  value <- sum(q$weights * density(earlier, rep(i, length(u))))
-  (top * value + none * (st0 - top)) / st0
+  rows <- rep(i, ST0_NODES)
+  earlier <- rt[rows, , drop = FALSE] - share * st0 * q$nodes
+  share * sum(q$weights * density(earlier, rows)) + none * (1 - share)
 }
 
 race_frame <- function(rt, response, st0) {

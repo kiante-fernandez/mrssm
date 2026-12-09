@@ -140,7 +140,7 @@ dMRLBA <- function(rt, response, A, b, t0, ..., st0 = 0, reset = NULL,
                    args.dist = list(), silent = FALSE) {
   distribution <- match.arg(distribution)
   dots <- lba_dots(list(...), distribution)
-  if (any_ad(A, b, t0, dots)) {
+  if (any_ad(A, b, t0, dots, st0, reset)) {
     stop("dMRLBA cannot be differentiated: the LBA functions of rtdists ",
          "do not take the AD type of RTMB.", call. = FALSE)
   }

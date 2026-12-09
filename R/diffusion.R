@@ -261,7 +261,7 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
       pars$reset, diffusion_pdf, diffusion_cdf
     )
     return(with_st0(function(rt, i) row_prod(races(rt, i)), time, st0,
-                    pars$t0[, 1], ad))
+                    pars$t0[, 1]))
   }
 
   # under AD the recursion in R, which RTMB records; else the same in C++
@@ -295,7 +295,7 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
   ok <- which(!tied)
   out <- with_st0(function(rt, i) density(rt, ok[i]),
                   time[ok, , drop = FALSE], rep(st0, length.out = nn)[ok],
-                  pars$t0[ok, 1], ad)
+                  pars$t0[ok, 1])
   if (any(tied)) {
     warning("NA returned for trials with two selections at the same RT: ",
             "they have no density if the drift rates change between ",

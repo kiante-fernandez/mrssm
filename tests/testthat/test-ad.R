@@ -123,7 +123,7 @@ test_that("RTMB differentiates through st0, averaged by a fixed rule", {
   expect_averaged <- function(f, p) {
     obj <- tape(f, p)
     expect_equal(obj$fn(p), f(p), tolerance = 1e-6)
-    expect_equal(as.vector(obj$gr(p)), differences(obj$fn, p, h = 1e-5),
+    expect_equal(as.vector(obj$gr(p)), differences(obj$fn, p),
                  tolerance = 1e-5)
   }
   # three trials of two selections keep the tapes small
@@ -136,7 +136,18 @@ test_that("RTMB differentiates through st0, averaged by a fixed rule", {
   }
   expect_averaged(changing, c(1.7, 1.4, 0.25, 0.2))
   # t0 + st0 is after the first RT of every trial
-  expect_averaged(changing, c(1.7, 1.4, 0.3, 0.45))
+  later <- c(1.7, 1.4, 0.3, 0.45)
+  expect_averaged(changing, later)
+  # a tape follows the parameters there, also when it was recorded at st0 = 0
+  for (recorded in list(c(1.7, 1.4, 0.25, 0.2), c(1.7, 1.4, 0.25, 0))) {
+    expect_equal(tape(changing, recorded)$fn(later), changing(later),
+                 tolerance = 1e-6)
+  }
+  # st0 as the only parameter, with the closed form
+  expect_averaged(function(p) {
+    ll(rt2, response2, A = 0.3, b = 1.4, t0 = 0.25, v = 1.7 * values[1, ],
+       st0 = p)
+  }, 0.2)
   expect_averaged(function(p) {
     ll(rt2, response2, A = 0.3, b = p[2], t0 = p[3], v = p[1] * values[1, ],
        st0 = p[4])
@@ -160,4 +171,8 @@ test_that("what cannot be differentiated is reported", {
     sum(log(dMRLBA(rt, response, A = 0.5, b = p[1], t0 = 0.25,
                    mean_v = c(1, 1, 1, 1), sd_v = 1, silent = TRUE)))
   }, 1.4), "dMRLBA cannot be differentiated")
+  expect_error(tape(function(p) {
+    sum(log(dMRLBA(rt, response, A = 0.5, b = 1.4, t0 = 0.25, st0 = p[1],
+                   mean_v = c(1, 1, 1, 1), sd_v = 1, silent = TRUE)))
+  }, 0.1), "dMRLBA cannot be differentiated")
 })
