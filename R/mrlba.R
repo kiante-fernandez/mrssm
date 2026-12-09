@@ -52,6 +52,9 @@
 #'   for \eqn{r \ge 2} they are those of an LBA accumulator that starts at
 #'   `reset` (no start point variability) with the threshold `b`.
 #'
+#'   A trial can have fewer selections than `rt` has columns (`NA`), and a
+#'   `deadline` at which it was stopped, as described for [dMRRDM()].
+#'
 #'   The following arguments are allowed as `...` drift rate parameters:
 #'   * `mean_v`, `sd_v`: mean and standard deviation of the normal
 #'     distribution of the drift rate (`norm`).
@@ -131,6 +134,7 @@ lba_dots <- function(dots, distribution) {
 #' @rdname MRLBA
 #' @export
 dMRLBA <- function(rt, response, A, b, t0, ..., st0 = 0, reset = NULL,
+                   deadline = NA,
                    distribution = c("norm", "gamma", "frechet", "lnorm"),
                    args.dist = list(), silent = FALSE) {
   distribution <- match.arg(distribution)
@@ -141,7 +145,7 @@ dMRLBA <- function(rt, response, A, b, t0, ..., st0 = 0, reset = NULL,
   }
   mr_race(rt, response, pars = c(list(A = A, b = b, t0 = t0), dots),
           drift = names(dots), pdf = single("d"), cdf = single("p"),
-          st0 = st0, reset = reset, silent = silent)
+          st0 = st0, reset = reset, deadline = deadline, silent = silent)
 }
 
 #' @rdname MRLBA

@@ -15,6 +15,7 @@ dMRLBA(
   ...,
   st0 = 0,
   reset = NULL,
+  deadline = NA,
   distribution = c("norm", "gamma", "frechet", "lnorm"),
   args.dist = list(),
   silent = FALSE
@@ -40,13 +41,14 @@ selection, in the order of the selections. A vector is taken as one
 selection per trial. Or for convenience also a \code{data.frame} with columns
 \code{rt_1}, \code{rt_2}, ... and \code{response_1}, \code{response_2}, ... (such as returned
 from \code{rMRRDM}), or with columns \code{rt} and \code{response} (such as returned from
-\code{\link[rtdists:RDM]{rtdists::rRDM()}}).}
+\code{\link[rtdists:RDM]{rtdists::rRDM()}}). A selection that was not made is \code{NA}, as are the
+selections after it (see Details).}
 
 \item{response}{integer matrix with the dimensions of \code{rt}: the accumulator
 selected at each RT. Cannot contain values larger than the number of
 accumulators, and an accumulator can be selected only once in a trial.
 First response/accumulator must receive value 1, second 2, and so forth.
-Ignored if \code{rt} is a \code{data.frame}.}
+\code{NA} where \code{rt} is. Ignored if \code{rt} is a \code{data.frame}.}
 
 \item{A}{start point interval or evidence in accumulator before beginning
 of decision process. Start point varies from trial to trial in the
@@ -75,6 +77,11 @@ non-decision time is added to all RTs of a trial.}
 set after each selection: 0 for a full reset, or any other value below
 \code{b}. Given in the same way as \code{b}. Default is \code{NULL}: the accumulators
 are not reset and keep the evidence they have.}
+
+\item{deadline}{time (in seconds, on the scale of \code{rt}) at which a trial
+with fewer selections than \code{rt} has columns was stopped. One value, or
+one value per trial. Default is \code{NA}: such a trial ended with its last
+selection. See Details.}
 
 \item{distribution}{character specifying the distribution of the drift
 rate of a single accumulator. Possible values are
@@ -137,6 +144,9 @@ accumulators still racing after it, the density is then
 where \eqn{f_j^{(1)}} and \eqn{S_j^{(1)}} are the functions above, and
 for \eqn{r \ge 2} they are those of an LBA accumulator that starts at
 \code{reset} (no start point variability) with the threshold \code{b}.
+
+A trial can have fewer selections than \code{rt} has columns (\code{NA}), and a
+\code{deadline} at which it was stopped, as described for \code{\link[=dMRRDM]{dMRRDM()}}.
 
 The following arguments are allowed as \code{...} drift rate parameters:
 \itemize{

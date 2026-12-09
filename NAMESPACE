@@ -2,5 +2,6 @@
 
 export(dMRLBA)
 export(dMRRDM)
+export(dMRrace)
 export(rMRLBA)
 export(rMRRDM)

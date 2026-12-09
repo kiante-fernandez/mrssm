@@ -48,6 +48,32 @@ sum(log(dMRRDM(rt1, A = 0.5, b = 1, t0 = 0.5, v = v)))
 #> [1] -270.1257
 ```
 
+## Models of your own
+
+The package has two models, the MR-RDM and the MR-LBA, and the means to
+build others on them:
+
+- `drift_fun`, a function of your own that gives the drift rates of each
+  selection from the selections made before it. `dMRRDM()` and
+  `rMRRDM()` both take it, so one rule gives a model its density and its
+  simulator.
+- `dMRrace()`, the density of the race for an accumulator of your own,
+  given the density and the distribution function of its finishing time.
+- Trials with fewer selections than the others (`NA`), and a `deadline`
+  at which a trial was stopped.
+
+``` r
+# the drift rates are divided by those of the accumulators still racing
+normalize <- function(v, i, racing, response, rt) {
+  3 * v / (0.5 + rowSums(v * racing))
+}
+rt2 <- rMRRDM(500, k = 2, A = 0, b = 1, t0 = 0.3, v = v, drift_fun = normalize)
+#> Results based on 4 accumulators/drift rates.
+sum(log(dMRRDM(rt2, A = 0, b = 1, t0 = 0.3, v = v, drift_fun = normalize)))
+#> Results based on 4 accumulators/drift rates.
+#> [1] -1007.214
+```
+
 ## Reference
 
 Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I. A

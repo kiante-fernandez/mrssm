@@ -126,3 +126,101 @@ test_that("what the changing-drift density cannot do is reported", {
   expect_warning(out <- d(rt. = tied), "same RT")
   expect_equal(is.na(out), c(FALSE, TRUE, FALSE, FALSE))
 })
+
+# Drift rate rules of the choose_k paper, written as a user would: the drift
+# rates of a selection from the values of the items (given as v).
+best_other <- function(v, racing) {
+  v[!racing] <- -Inf
+  vapply(seq_len(ncol(v)), function(j) {
+    do.call(pmax, asplit(v[, -j, drop = FALSE], 2))
+  }, numeric(nrow(v)))
+}
+logistic <- function(v, i, racing, response, rt) {
+  c(1.7, 1.2, 2.3)[i] / (1 + exp(-5 * (v - best_other(v, racing))))
+}
+normalized <- function(v, i, racing, response, rt) {
+  1.2 * (1 + 2) / (1 + rowSums(v * racing)) * v
+}
+timed <- function(v, i, racing, response, rt) {
+  1.5 * (1 + 0.3 * if (i == 1) 0 else rt[, i - 1] - 0.25) * v
+}
+by_value <- lapply(1:4, function(i) values[, i])
+
+test_that("a drift_fun gives the rule models of the choose_k code", {
+  # reference values from the choose_k analysis code: logistic competition
+  # (tau = 5), normalization (vref = 1.2, s = 1) and time (v0 = 1.5, g = 0.3)
+  stored <- list(
+    c(-1.4395998641, -3.5862951918, -5.1112187254, -1.5851546448),
+    c(-2.0797819550, -3.3214394681, -4.7965634147, -1.8373666218),
+    c(-1.8653161726, -2.9503234117, -4.4401212731, -1.5232049795)
+  )
+  rules <- list(logistic, normalized, timed)
+  for (i in 1:3) {
+    ours <- log(dMRRDM(rt, response, A = 0, b = 1.4, t0 = 0.25, v = by_value,
+                       drift_fun = rules[[i]], silent = TRUE))
+    expect_equal(ours[1:3], stored[[i]][1:3], tolerance = 1e-8)
+    # the fourth trial: see the first test of this file
+    expect_equal(ours[4], stored[[i]][4], tolerance = 1e-4)
+  }
+})
+
+test_that("a drift_fun is given the selections made so far, and no others", {
+  seen <- list()
+  competing <- function(v, i, racing, response, rt) {
+    seen[[i]] <<- list(racing = racing, response = response, rt = rt)
+    other <- best_other(v, racing)
+    other[!is.finite(other)] <- 0
+    v - 0.4 * other
+  }
+  # gamma is this rule
+  expect_equal(
+    dMRRDM(rt, response, A = 0, b = 1.4, t0 = 0.25, v = v,
+           drift_fun = competing, silent = TRUE),
+    d(0.4)
+  )
+  expect_true(all(is.na(seen[[1]]$response)) && all(seen[[1]]$racing))
+  expect_equal(seen[[3]]$response, cbind(response[, 1:2], NA))
+  expect_equal(seen[[3]]$rt, cbind(rt[, 1:2], NA))
+  expect_equal(rowSums(seen[[3]]$racing), rep(2, 4))
+  # the simulator gives it the simulated ones, with the non-decision time
+  set.seed(1)
+  sim <- rMRRDM(4, k = 3, A = 0, b = 1.4, t0 = 0.25, v = v,
+                drift_fun = competing, silent = TRUE)
+  expect_equal(unname(seen[[3]]$rt[, 1:2]),
+               unname(as.matrix(sim[c("rt_1", "rt_2")])))
+  expect_equal(unname(seen[[3]]$response[, 1:2]),
+               unname(as.matrix(sim[c("response_1", "response_2")])))
+  # and gamma is applied to what it returns
+  expect_equal(
+    dMRRDM(rt, response, A = 0, b = 1.4, t0 = 0.25, v = by_value,
+           drift_fun = function(v, i, ...) c(1.7, 1.2, 2.3)[i] * v,
+           gamma = 0.4, silent = TRUE),
+    d(0.4)
+  )
+  expect_error(dMRRDM(rt, response, A = 0, b = 1.4, t0 = 0.25, v = by_value,
+                      drift_fun = function(v, ...) v[, 1], silent = TRUE),
+               "drift_fun needs to return a numeric matrix")
+})
+
+test_that("rMRRDM draws from the density of a drift_fun", {
+  set.seed(1)
+  n <- 2e5
+  # the rule uses the accumulators still racing and the RT before, which
+  # includes the variable part of the non-decision time
+  rule <- function(v, i, racing, response, rt) {
+    v * (1 + 0.5 * if (i == 1) 0 else rt[, i - 1]) / (0.5 + rowSums(v * racing))
+  }
+  # the rule uses the selection before: the next accumulator is cued
+  cued <- function(v, i, racing, response, rt) {
+    if (i == 1) v else v + 0.8 * (col(v) == response[, i - 1] + 1)
+  }
+  check <- function(...) {
+    sim <- rMRRDM(n, k = 2, b = 1.1, t0 = 0.2, v = v3, silent = TRUE, ...)
+    p <- window(function(rt, response) {
+      dMRRDM(rt, response, b = 1.1, t0 = 0.2, v = v3, silent = TRUE, ...)
+    }, rel.tol = 1e-4)
+    expect_close(hit(sim), p, n)
+  }
+  check(A = 0, drift_fun = rule, st0 = 0.3)
+  check(A = 0.4, drift_fun = cued, reset = 0)
+})

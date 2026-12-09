@@ -16,7 +16,9 @@ dMRRDM(
   s = 1,
   st0 = 0,
   gamma = 0,
+  drift_fun = NULL,
   reset = NULL,
+  deadline = NA,
   silent = FALSE
 )
 
@@ -30,6 +32,7 @@ rMRRDM(
   s = 1,
   st0 = 0,
   gamma = 0,
+  drift_fun = NULL,
   reset = NULL,
   silent = FALSE
 )
@@ -40,13 +43,14 @@ selection, in the order of the selections. A vector is taken as one
 selection per trial. Or for convenience also a \code{data.frame} with columns
 \code{rt_1}, \code{rt_2}, ... and \code{response_1}, \code{response_2}, ... (such as returned
 from \code{rMRRDM}), or with columns \code{rt} and \code{response} (such as returned from
-\code{\link[rtdists:RDM]{rtdists::rRDM()}}).}
+\code{\link[rtdists:RDM]{rtdists::rRDM()}}). A selection that was not made is \code{NA}, as are the
+selections after it (see Details).}
 
 \item{response}{integer matrix with the dimensions of \code{rt}: the accumulator
 selected at each RT. Cannot contain values larger than the number of
 accumulators, and an accumulator can be selected only once in a trial.
 First response/accumulator must receive value 1, second 2, and so forth.
-Ignored if \code{rt} is a \code{data.frame}.}
+\code{NA} where \code{rt} is. Ignored if \code{rt} is a \code{data.frame}.}
 
 \item{A}{start point interval or evidence in accumulator before beginning
 of decision process. Start point varies from trial to trial in the
@@ -75,10 +79,20 @@ non-decision time is added to all RTs of a trial.}
 are still racing. One value, or one value per selection. Default is 0
 (independent accumulators).}
 
+\item{drift_fun}{function that gives the drift rates of a selection from
+\code{v} and the selections made before it, for a rule of your own by which
+the drift rates depend on how the race goes. Default is \code{NULL}: the
+drift rates are those in \code{v}. See Details.}
+
 \item{reset}{evidence to which the accumulators that are still racing are
 set after each selection: 0 for a full reset, or any other value below
 \code{b}. Given in the same way as \code{b}. Default is \code{NULL}: the accumulators
 are not reset and keep the evidence they have.}
+
+\item{deadline}{time (in seconds, on the scale of \code{rt}) at which a trial
+with fewer selections than \code{rt} has columns was stopped. One value, or
+one value per trial. Default is \code{NA}: such a trial ended with its last
+selection. See Details.}
 
 \item{silent}{logical. Should the number of accumulators used be
 suppressed? Default is \code{FALSE} which prints the number of accumulators.}
@@ -89,7 +103,9 @@ suppressed? Default is \code{FALSE} which prints the number of accumulators.}
 }
 \value{
 \code{dMRRDM} returns the density of each trial (a vector with one
-element per row of \code{rt}). \code{rMRRDM} returns a \code{data.frame} with one row
+element per row of \code{rt}); for a trial that a \code{deadline} stopped, the
+density of its selections times the probability of no further selection
+by the deadline. \code{rMRRDM} returns a \code{data.frame} with one row
 per trial and columns \code{rt_1}, ..., \code{rt_k} and \code{response_1}, ...,
 \code{response_k}. A selection that never happens (possible only with negative
 drift rates) is \code{NA}.
@@ -146,6 +162,30 @@ A drift rate can be negative; such an accumulator can still finish, as a
 diffusion does. Two selections at the same RT have no density, and \code{NA}
 is returned for such a trial with a warning.}
 
+\subsection{A drift rate rule of your own}{
+\code{gamma} is one rule by which the drift rates depend on how the race
+goes. \code{drift_fun} takes any other: a function
+\verb{function(v, i, racing, response, rt)} that returns the drift rates of
+selection \code{i}, as a matrix with one row per trial and one column per
+accumulator. It is called once for each selection, with
+\itemize{
+\item \code{v}: the drift rates in \code{v} for that selection, as such a matrix;
+\item \code{i}: the number of the selection;
+\item \code{racing}: a logical matrix like \code{v}, \code{TRUE} for the accumulators that
+have not been selected yet;
+\item \code{response} and \code{rt}: the selections made before selection \code{i} and their
+RTs (non-decision time included), as matrices with one row per trial
+and one column per selection, \code{NA} from selection \code{i} on.
+}
+
+\code{dMRRDM} calls it with the observed selections and \code{rMRRDM} with the
+selections simulated so far, so one function gives a model both its
+density and its simulator. The rows are the trials in their order, so the
+function can use anything else that has one row per trial (the values of
+the items, for example) from where it is defined. \code{gamma}, if not 0, is
+applied to what the function returns. The accumulators are diffusions
+that keep their evidence, as above, or start again with \code{reset}.}
+
 \subsection{Resetting the accumulators}{
 With \code{reset}, a selection sets the evidence of every accumulator that is
 still racing to the given value, so each selection is a new race that
@@ -154,6 +194,23 @@ nothing; another value (for example the mean start point \code{A / 2}, or a
 value close to \code{b}) lets the later selections start from there. The first
 selection is not affected. The density has a closed form, also when the
 drift rates change between selections.}
+
+\subsection{Trials that stop before all selections are made}{
+A trial can have fewer selections than \code{rt} has columns; the selections
+it does not have are \code{NA}. Without a \code{deadline} the trial ended with its
+last selection (because fewer selections were asked for in it), and its
+density is that of the selections it has. With a \code{deadline} it was
+stopped then, while more selections could have been made (censoring):
+its density is multiplied by the probability that no other accumulator
+finished between its last selection and the deadline. A trial without
+any selection needs a deadline, and what is returned for it is the
+probability that no accumulator finished by then. \code{deadline} is not used
+for a trial that has all its selections.
+
+The \code{r} functions have no deadline: set the RTs after it, and their
+responses, to \code{NA} in what they return. Trials that were removed from
+the data for being too slow (truncation) are a different case, which is
+not handled.}
 }
 \section{The likelihood}{
 
@@ -429,7 +486,19 @@ evidence in Equation 15 is then a known value, and
 where \eqn{x_j^{(r)} = \rho_j} for \eqn{r \ge 2}, so that the functions
 are Equations 22 and 23 with \eqn{x = \rho_j}, and for \eqn{r = 1} the
 functions are those of the start of the trial (0, or uniform in
-\eqn{[0, A]}). No integral over the evidence is needed.}
+\eqn{[0, A]}). No integral over the evidence is needed.
+
+\emph{A deadline.} A trial that is stopped at the decision time \eqn{T_d},
+after \eqn{m < k} selections, adds to the selections it has the event that
+no accumulator in \eqn{R_m} finishes in \eqn{(T_m, T_d]}. In Equation 8
+the survival functions are then evaluated at \eqn{T_d} in place of the
+last decision time,
+\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{m} f_{c_r}(T_r)
+  \prod_{j \in R_m} S_j(T_d).}
+In Equation 15, and with resets, there is one more selection of the
+duration \eqn{T_d - T_m} that has the survival functions of the
+accumulators in \eqn{R_m} and no density of a selected accumulator; its
+drift rates are those of selection \eqn{m + 1}.}
 
 \subsection{Random generation}{
 \code{rMRRDM} draws the finishing times themselves and takes no steps in time.
@@ -496,6 +565,26 @@ rt6 <- rMRRDM(100, k = 2, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5,
               reset = 0.5)
 sum(log(dMRRDM(rt6, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5,
                reset = 0.5, silent = TRUE)))
+
+## a drift rate rule of your own: the drift rate of an item is its value
+## divided by 0.5 plus the summed value of the items still racing, times 3
+v <- lapply(1:4, function(i) values[, i])
+normalize <- function(v, i, racing, response, rt) {
+  3 * v / (0.5 + rowSums(v * racing))
+}
+rt7 <- rMRRDM(100, k = 2, A = 0, b = 1.5, t0 = 0.2, v = v,
+              drift_fun = normalize)
+sum(log(dMRRDM(rt7, A = 0, b = 1.5, t0 = 0.2, v = v, drift_fun = normalize,
+               silent = TRUE)))
+
+## trials that were stopped 1.5 s after they began: the selections after
+## that were not made
+rt8 <- as.matrix(rt7[c("rt_1", "rt_2")])
+response8 <- as.matrix(rt7[c("response_1", "response_2")])
+response8[rt8 > 1.5] <- NA
+rt8[rt8 > 1.5] <- NA
+sum(log(dMRRDM(rt8, response8, A = 0, b = 1.5, t0 = 0.2, v = v,
+               drift_fun = normalize, deadline = 1.5, silent = TRUE)))
 
 }
 \references{

@@ -10,12 +10,13 @@
 #'   selection per trial. Or for convenience also a `data.frame` with columns
 #'   `rt_1`, `rt_2`, ... and `response_1`, `response_2`, ... (such as returned
 #'   from `rMRRDM`), or with columns `rt` and `response` (such as returned from
-#'   [rtdists::rRDM()]).
+#'   [rtdists::rRDM()]). A selection that was not made is `NA`, as are the
+#'   selections after it (see Details).
 #' @param response integer matrix with the dimensions of `rt`: the accumulator
 #'   selected at each RT. Cannot contain values larger than the number of
 #'   accumulators, and an accumulator can be selected only once in a trial.
 #'   First response/accumulator must receive value 1, second 2, and so forth.
-#'   Ignored if `rt` is a `data.frame`.
+#'   `NA` where `rt` is. Ignored if `rt` is a `data.frame`.
 #' @param n desired number of trials (scalar integer).
 #' @param k number of selections in each trial (scalar integer).
 #' @param A start point interval or evidence in accumulator before beginning
@@ -38,10 +39,18 @@
 #' @param gamma strength of the competition between the accumulators that
 #'   are still racing. One value, or one value per selection. Default is 0
 #'   (independent accumulators).
+#' @param drift_fun function that gives the drift rates of a selection from
+#'   `v` and the selections made before it, for a rule of your own by which
+#'   the drift rates depend on how the race goes. Default is `NULL`: the
+#'   drift rates are those in `v`. See Details.
 #' @param reset evidence to which the accumulators that are still racing are
 #'   set after each selection: 0 for a full reset, or any other value below
 #'   `b`. Given in the same way as `b`. Default is `NULL`: the accumulators
 #'   are not reset and keep the evidence they have.
+#' @param deadline time (in seconds, on the scale of `rt`) at which a trial
+#'   with fewer selections than `rt` has columns was stopped. One value, or
+#'   one value per trial. Default is `NA`: such a trial ended with its last
+#'   selection. See Details.
 #' @param silent logical. Should the number of accumulators used be
 #'   suppressed? Default is `FALSE` which prints the number of accumulators.
 #'
@@ -90,6 +99,28 @@
 #'   diffusion does. Two selections at the same RT have no density, and `NA`
 #'   is returned for such a trial with a warning.}
 #'
+#'   \subsection{A drift rate rule of your own}{
+#'   `gamma` is one rule by which the drift rates depend on how the race
+#'   goes. `drift_fun` takes any other: a function
+#'   `function(v, i, racing, response, rt)` that returns the drift rates of
+#'   selection `i`, as a matrix with one row per trial and one column per
+#'   accumulator. It is called once for each selection, with
+#'   * `v`: the drift rates in `v` for that selection, as such a matrix;
+#'   * `i`: the number of the selection;
+#'   * `racing`: a logical matrix like `v`, `TRUE` for the accumulators that
+#'     have not been selected yet;
+#'   * `response` and `rt`: the selections made before selection `i` and their
+#'     RTs (non-decision time included), as matrices with one row per trial
+#'     and one column per selection, `NA` from selection `i` on.
+#'
+#'   `dMRRDM` calls it with the observed selections and `rMRRDM` with the
+#'   selections simulated so far, so one function gives a model both its
+#'   density and its simulator. The rows are the trials in their order, so the
+#'   function can use anything else that has one row per trial (the values of
+#'   the items, for example) from where it is defined. `gamma`, if not 0, is
+#'   applied to what the function returns. The accumulators are diffusions
+#'   that keep their evidence, as above, or start again with `reset`.}
+#'
 #'   \subsection{Resetting the accumulators}{
 #'   With `reset`, a selection sets the evidence of every accumulator that is
 #'   still racing to the given value, so each selection is a new race that
@@ -98,6 +129,23 @@
 #'   value close to `b`) lets the later selections start from there. The first
 #'   selection is not affected. The density has a closed form, also when the
 #'   drift rates change between selections.}
+#'
+#'   \subsection{Trials that stop before all selections are made}{
+#'   A trial can have fewer selections than `rt` has columns; the selections
+#'   it does not have are `NA`. Without a `deadline` the trial ended with its
+#'   last selection (because fewer selections were asked for in it), and its
+#'   density is that of the selections it has. With a `deadline` it was
+#'   stopped then, while more selections could have been made (censoring):
+#'   its density is multiplied by the probability that no other accumulator
+#'   finished between its last selection and the deadline. A trial without
+#'   any selection needs a deadline, and what is returned for it is the
+#'   probability that no accumulator finished by then. `deadline` is not used
+#'   for a trial that has all its selections.
+#'
+#'   The `r` functions have no deadline: set the RTs after it, and their
+#'   responses, to `NA` in what they return. Trials that were removed from
+#'   the data for being too slow (truncation) are a different case, which is
+#'   not handled.}
 #'
 #' @section The likelihood:
 #' The density is that of Fernandez et al. The numbered equations below are
@@ -372,7 +420,19 @@
 #' where \eqn{x_j^{(r)} = \rho_j} for \eqn{r \ge 2}, so that the functions
 #' are Equations 22 and 23 with \eqn{x = \rho_j}, and for \eqn{r = 1} the
 #' functions are those of the start of the trial (0, or uniform in
-#' \eqn{[0, A]}). No integral over the evidence is needed.}
+#' \eqn{[0, A]}). No integral over the evidence is needed.
+#'
+#' *A deadline.* A trial that is stopped at the decision time \eqn{T_d},
+#' after \eqn{m < k} selections, adds to the selections it has the event that
+#' no accumulator in \eqn{R_m} finishes in \eqn{(T_m, T_d]}. In Equation 8
+#' the survival functions are then evaluated at \eqn{T_d} in place of the
+#' last decision time,
+#' \deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{m} f_{c_r}(T_r)
+#'   \prod_{j \in R_m} S_j(T_d).}
+#' In Equation 15, and with resets, there is one more selection of the
+#' duration \eqn{T_d - T_m} that has the survival functions of the
+#' accumulators in \eqn{R_m} and no density of a selected accumulator; its
+#' drift rates are those of selection \eqn{m + 1}.}
 #'
 #' \subsection{Random generation}{
 #' `rMRRDM` draws the finishing times themselves and takes no steps in time.
@@ -391,7 +451,9 @@
 #' it is drawn again.}
 #'
 #' @return `dMRRDM` returns the density of each trial (a vector with one
-#'   element per row of `rt`). `rMRRDM` returns a `data.frame` with one row
+#'   element per row of `rt`); for a trial that a `deadline` stopped, the
+#'   density of its selections times the probability of no further selection
+#'   by the deadline. `rMRRDM` returns a `data.frame` with one row
 #'   per trial and columns `rt_1`, ..., `rt_k` and `response_1`, ...,
 #'   `response_k`. A selection that never happens (possible only with negative
 #'   drift rates) is `NA`.
@@ -458,36 +520,60 @@
 #' sum(log(dMRRDM(rt6, A = 0, b = 1.5, t0 = 0.2, v = v, gamma = 0.5,
 #'                reset = 0.5, silent = TRUE)))
 #'
+#' ## a drift rate rule of your own: the drift rate of an item is its value
+#' ## divided by 0.5 plus the summed value of the items still racing, times 3
+#' v <- lapply(1:4, function(i) values[, i])
+#' normalize <- function(v, i, racing, response, rt) {
+#'   3 * v / (0.5 + rowSums(v * racing))
+#' }
+#' rt7 <- rMRRDM(100, k = 2, A = 0, b = 1.5, t0 = 0.2, v = v,
+#'               drift_fun = normalize)
+#' sum(log(dMRRDM(rt7, A = 0, b = 1.5, t0 = 0.2, v = v, drift_fun = normalize,
+#'                silent = TRUE)))
+#'
+#' ## trials that were stopped 1.5 s after they began: the selections after
+#' ## that were not made
+#' rt8 <- as.matrix(rt7[c("rt_1", "rt_2")])
+#' response8 <- as.matrix(rt7[c("response_1", "response_2")])
+#' response8[rt8 > 1.5] <- NA
+#' rt8[rt8 > 1.5] <- NA
+#' sum(log(dMRRDM(rt8, response8, A = 0, b = 1.5, t0 = 0.2, v = v,
+#'                drift_fun = normalize, deadline = 1.5, silent = TRUE)))
+#'
 #' @name MRRDM
 NULL
 
-# Drift rates change if v has one per selection (a matrix) or gamma is not 0.
-changing <- function(v, gamma) {
-  any(gamma != 0) || (is.list(v) && any(vapply(v, is.matrix, NA)))
+# Drift rates change if v has one per selection (a matrix), gamma is not 0,
+# or there is a drift_fun.
+changing <- function(v, gamma, drift_fun) {
+  !is.null(drift_fun) || any(gamma != 0) ||
+    (is.list(v) && any(vapply(v, is.matrix, NA)))
 }
 
 #' @rdname MRRDM
 #' @export
 dMRRDM <- function(rt, response, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
-                   reset = NULL, silent = FALSE) {
-  if (changing(v, gamma)) {
+                   drift_fun = NULL, reset = NULL, deadline = NA,
+                   silent = FALSE) {
+  if (changing(v, gamma, drift_fun)) {
     return(diffusion_race(rt, response, A = A, b = b, t0 = t0, v = v, s = s,
-                          st0 = st0, gamma = gamma, reset = reset,
+                          st0 = st0, gamma = gamma, drift_fun = drift_fun,
+                          reset = reset, deadline = deadline,
                           silent = silent))
   }
   mr_race(rt, response, pars = list(A = A, b = b, t0 = t0, v = v, s = s),
           drift = "v", pdf = rtdists::dwald, cdf = rtdists::pwald, st0 = st0,
-          reset = reset, silent = silent)
+          reset = reset, deadline = deadline, silent = silent)
 }
 
 #' @rdname MRRDM
 #' @export
 rMRRDM <- function(n, k, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
-                   reset = NULL, silent = FALSE) {
-  if (changing(v, gamma)) {
+                   drift_fun = NULL, reset = NULL, silent = FALSE) {
+  if (changing(v, gamma, drift_fun)) {
     return(r_diffusion_race(n, k, A = A, b = b, t0 = t0, v = v, s = s,
-                            st0 = st0, gamma = gamma, reset = reset,
-                            silent = silent))
+                            st0 = st0, gamma = gamma, drift_fun = drift_fun,
+                            reset = reset, silent = silent))
   }
   pars <- race_pars(list(A = A, b = b, t0 = t0, v = v, s = s), drift = "v",
                     nn = n, silent = silent)
