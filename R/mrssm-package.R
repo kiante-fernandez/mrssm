@@ -4,8 +4,12 @@
 #' Density and random generation functions for multi-response sequential
 #' sampling models. In a multi-response task several of the alternatives are
 #' selected in order, and each selection has a response time. The models are
-#' races between accumulators, one per alternative. The likelihood is derived
-#' in the section "The likelihood" of [MRRDM].
+#' races between accumulators, one per alternative: the multi-response racing
+#' diffusion model ([MRRDM]) and the multi-response linear ballistic
+#' accumulator ([MRLBA]). Other models can be built on them, with a drift rate
+#' rule of your own (`drift_fun` of [dMRRDM()]) or an accumulator of your own
+#' ([dMRrace()]). The likelihood is derived in the section "The likelihood"
+#' of [MRRDM].
 #'
 #' @references
 #' Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I. A

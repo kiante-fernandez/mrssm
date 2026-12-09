@@ -190,6 +190,7 @@ response time: Linear ballistic accumulation. \emph{Cognitive Psychology},
 57(3), 153-178. \doi{10.1016/j.cogpsych.2007.12.002}
 }
 \seealso{
-\code{\link[rtdists:LBA]{rtdists::dLBA()}} for the LBA with one response per trial, and
-\code{\link[=dMRRDM]{dMRRDM()}} for the multi-response racing diffusion model.
+\code{\link[rtdists:LBA]{rtdists::dLBA()}} for the LBA with one response per trial,
+\code{\link[=dMRRDM]{dMRRDM()}} for the multi-response racing diffusion model, and \code{\link[=dMRrace]{dMRrace()}}
+for a race between accumulators of your own.
 }

@@ -469,7 +469,8 @@
 #' 911-936. \doi{10.3758/s13423-020-01719-6}
 #'
 #' @seealso [rtdists::dRDM()] for the racing diffusion model with one response
-#'   per trial.
+#'   per trial, [dMRLBA()] for the multi-response LBA, and [dMRrace()] for a
+#'   race between accumulators of your own.
 #'
 #' @examples
 #' ## generate random MR-RDM data: 3 of 4 accumulators are selected per trial

@@ -82,8 +82,9 @@
 #' response time: Linear ballistic accumulation. *Cognitive Psychology*,
 #' 57(3), 153-178. \doi{10.1016/j.cogpsych.2007.12.002}
 #'
-#' @seealso [rtdists::dLBA()] for the LBA with one response per trial, and
-#'   [dMRRDM()] for the multi-response racing diffusion model.
+#' @seealso [rtdists::dLBA()] for the LBA with one response per trial,
+#'   [dMRRDM()] for the multi-response racing diffusion model, and [dMRrace()]
+#'   for a race between accumulators of your own.
 #'
 #' @examples
 #' ## generate random MR-LBA data: 3 of 4 accumulators are selected per trial

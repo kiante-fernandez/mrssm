@@ -9,7 +9,8 @@ Description: Density and random generation functions for multi-response
     selected in order and each selection has a response time. The models are
     races between accumulators, one per alternative: the multi-response
     racing diffusion model and the multi-response linear ballistic
-    accumulator.
+    accumulator. Other race models can be built on them, from a drift rate
+    rule or an accumulator of the user's own.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

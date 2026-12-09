@@ -599,5 +599,6 @@ of speeded decision making. \emph{Psychonomic Bulletin & Review}, 27(5),
 }
 \seealso{
 \code{\link[rtdists:RDM]{rtdists::dRDM()}} for the racing diffusion model with one response
-per trial.
+per trial, \code{\link[=dMRLBA]{dMRLBA()}} for the multi-response LBA, and \code{\link[=dMRrace]{dMRrace()}} for a
+race between accumulators of your own.
 }
