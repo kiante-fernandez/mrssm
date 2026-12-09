@@ -1,6 +1,64 @@
 # Race level shared by all accumulator families. Parameters are given as in
 # rtdists; nn is the number of trials, n_v the number of accumulators.
 
+# The AD type of RTMB. A tape cannot compare parameters, so a comparison is
+# made on their values when the tape is recorded (value_of). That is used
+# only where the choice is a check of the arguments or changes nothing but
+# the numerical accuracy.
+# An AD value is stored as a complex number, and no argument here is one
+# otherwise, so the functions called most test only that.
+is_ad <- function(x) {
+  is.complex(x) && inherits(x, "advector")
+}
+
+value_of <- function(x) {
+  if (is.complex(x)) get("getValues", asNamespace("RTMB"))(x) else x
+}
+
+pnorm <- function(q, log.p = FALSE) {
+  if (is.complex(q)) {
+    RTMB::pnorm(q, log.p = log.p)
+  } else {
+    stats::pnorm(q, log.p = log.p)
+  }
+}
+
+dnorm <- function(x, mean = 0, sd = 1) {
+  if (is.complex(x) || is.complex(mean) || is.complex(sd)) {
+    RTMB::dnorm(x, mean, sd)
+  } else {
+    stats::dnorm(x, mean, sd)
+  }
+}
+
+# A list of single values as a vector; c() loses the AD type if the first
+# value is a plain number.
+combine <- function(x) {
+  if (any(vapply(x, is_ad, NA))) {
+    x <- lapply(x, RTMB::advector)
+  }
+  do.call(c, x)
+}
+
+# min() of two values; with a plain number first it does not take an AD one.
+lower_of <- function(x, y) {
+  if (is.complex(x) || is.complex(y)) min(combine(list(x, y))) else min(x, y)
+}
+
+# x[...] <- value; assigning an AD value into plain numbers loses its type.
+put <- function(x, value, ...) {
+  if (is.complex(value) && !is.complex(x)) {
+    x <- RTMB::advector(x)
+  }
+  x[...] <- value
+  x
+}
+
+# Product over the columns of a matrix; apply() loses the AD type.
+row_prod <- function(x) {
+  Reduce(`*`, lapply(seq_len(ncol(x)), function(j) x[, j]))
+}
+
 # rt and response as trials x selections matrices. end is when a trial
 # stopped: its deadline if that cut it short (censored), else its last RT.
 trials <- function(rt, response, deadline = NA) {
@@ -43,7 +101,7 @@ trials <- function(rt, response, deadline = NA) {
 }
 
 # One parameter as a trials x accumulators matrix. A parameter given like
-# a drift rate is, with k, a trials x accumulators x selections array if an
+# a drift rate is, with k, a list of such matrices, one per selection, if an
 # accumulator has a matrix.
 par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
   if (!is.list(arg)) {
@@ -54,7 +112,8 @@ par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
   }
   per_selection <- dots && !is.null(k) && any(vapply(arg, is.matrix, NA))
   ok <- vapply(arg, function(x) {
-    is.numeric(x) && length(x) >= 1 && (per_selection || is.vector(x))
+    is.numeric(x) && length(x) >= 1 &&
+      (per_selection || is.vector(x) || is_ad(x))
   }, NA)
   if (length(arg) < 1 || !all(ok)) {
     stop(varname, " needs to be a numeric vector of length >= 1, ",
@@ -62,25 +121,30 @@ par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
   }
   arg <- rep(arg, length.out = n_v)
   if (per_selection) {
-    return(selection_array(arg, varname, nn, k))
+    return(selection_list(arg, varname, nn, k))
   }
-  matrix(vapply(arg, rep, numeric(nn), length.out = nn), nn, n_v)
+  do.call(cbind, unname(lapply(arg, rep, length.out = nn)))
 }
 
-selection_array <- function(arg, varname, nn, k) {
-  out <- array(dim = c(nn, length(arg), k))
-  for (i in seq_along(arg)) {
+selection_list <- function(arg, varname, nn, k) {
+  # each accumulator's values for a selection
+  column <- lapply(seq_along(arg), function(i) {
     x <- arg[[i]]
-    if (is.matrix(x)) {
-      if (!nrow(x) %in% c(1, nn) || !ncol(x) %in% c(1, k)) {
-        stop("if ", varname, "[[", i, "]] is a matrix, it needs one row per ",
-             "trial and one column per selection.", call. = FALSE)
-      }
-      x <- x[rep_len(seq_len(nrow(x)), nn), rep_len(seq_len(ncol(x)), k)]
+    if (!is.matrix(x)) {
+      x <- rep(x, length.out = nn)
+      return(function(selection) x)
     }
-    out[, i, ] <- matrix(rep(x, length.out = nn * k), nn, k)
-  }
-  out
+    if (!nrow(x) %in% c(1, nn) || !ncol(x) %in% c(1, k)) {
+      stop("if ", varname, "[[", i, "]] is a matrix, it needs one row per ",
+           "trial and one column per selection.", call. = FALSE)
+    }
+    rows <- rep_len(seq_len(nrow(x)), nn)
+    cols <- rep_len(seq_len(ncol(x)), k)
+    function(selection) x[rows, cols[selection]]
+  })
+  lapply(seq_len(k), function(selection) {
+    do.call(cbind, lapply(column, function(f) f(selection)))
+  })
 }
 
 race_pars <- function(pars, drift, nn, silent, k = NULL) {
@@ -127,7 +191,7 @@ mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
   chosen <- selected(data$response, ncol(pars$b))
   time <- cbind(data$rt, data$end)
   if (is.null(reset)) {
-    if (each || any(lengths(lapply(pars, dim)) == 3)) {
+    if (each || any(vapply(pars, is.list, NA))) {
       stop("each = TRUE and a parameter that changes between selections ",
            "need reset: only then is every selection a race of its own.",
            call. = FALSE)
@@ -137,12 +201,14 @@ mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
   }
   races <- reset_density(data, pars, reset_matrix(reset, pars), pdf, cdf)
   if (!each) {
-    return(with_st0(function(rt, i) apply(races(rt, i), 1, prod), time, st0))
+    return(with_st0(function(rt, i) row_prod(races(rt, i)), time, st0))
   }
   # only the first race depends on the non-decision time
   out <- races(time, seq_len(nn))
   out[, 1] <- with_st0(function(rt, i) races(rt, i, 1)[, 1], time, st0)
-  out[col(out) > data$made + data$censored] <- NA
+  if (!is_ad(out)) {
+    out[col(out) > data$made + data$censored] <- NA
+  }
   out
 }
 
@@ -154,8 +220,8 @@ accumulator <- function(f, time, pars, trial, acc, selection = NULL) {
     return(numeric(0))
   }
   do.call(f, c(list(time), lapply(pars, function(p) {
-    if (length(dim(p)) == 3) {
-      p[cbind(trial, acc, selection)]
+    if (is.list(p)) {
+      p[[selection]][cbind(trial, acc)]
     } else {
       p[cbind(trial, acc)]
     }
@@ -169,13 +235,13 @@ carry_density <- function(response, unselected, pars, pdf, cdf) {
     out <- rep(1, length(i))
     for (j in seq_len(k)) {
       rows <- which(!is.na(response[i, j]))
-      out[rows] <- out[rows] * accumulator(pdf, rt[rows, j], pars, i[rows],
-                                           response[i[rows], j])
+      out <- put(out, out[rows] * accumulator(pdf, rt[rows, j], pars, i[rows],
+                                              response[i[rows], j]), rows)
     }
     for (acc in seq_len(ncol(unselected))) {
       rows <- which(unselected[i, acc])
-      out[rows] <- out[rows] *
-        (1 - accumulator(cdf, rt[rows, k + 1], pars, i[rows], acc))
+      out <- put(out, out[rows] * (1 - accumulator(cdf, rt[rows, k + 1], pars,
+                                                   i[rows], acc)), rows)
     }
     out
   }
@@ -201,13 +267,14 @@ reset_density <- function(data, pars, reset, pdf, cdf) {
       until <- ifelse(waited, rt[, k + 1], rt[, j])
       time <- if (j == 1) until else until - rt[, j - 1]
       first <- which(!is.na(won))
-      out[first, j] <- accumulator(pdf, time[first], p, i[first], won[first],
-                                   j)
+      out <- put(out, accumulator(pdf, time[first], p, i[first], won[first],
+                                  j), first, j)
       racing[cbind(first, won[first])] <- FALSE
       for (acc in seq_len(n_v)) {
         rows <- which((!is.na(won) | waited) & racing[, acc])
-        out[rows, j] <- out[rows, j] *
-          (1 - accumulator(cdf, time[rows], p, i[rows], acc, j))
+        out <- put(out, out[rows, j] * (1 - accumulator(cdf, time[rows], p,
+                                                        i[rows], acc, j)),
+                   rows, j)
       }
     }
     out
@@ -216,7 +283,7 @@ reset_density <- function(data, pars, reset, pdf, cdf) {
 
 reset_matrix <- function(reset, pars) {
   reset <- par_matrix(reset, "reset", FALSE, nrow(pars$b), ncol(pars$b))
-  if (any(reset >= pars$b)) {
+  if (any(value_of(reset) >= value_of(pars$b))) {
     stop("reset needs to be smaller than b.", call. = FALSE)
   }
   reset
@@ -225,11 +292,18 @@ reset_matrix <- function(reset, pars) {
 # Averages the density over t0 uniform in [t0, t0 + st0], as rtdists does.
 with_st0 <- function(density, rt, st0) {
   nn <- nrow(rt)
+  if (is_ad(st0)) {
+    stop("st0 cannot be a parameter under automatic differentiation.",
+         call. = FALSE)
+  }
   if (!is.numeric(st0) || anyNA(st0) || any(st0 < 0)) {
     stop("st0 needs to be a numeric vector with values >= 0.", call. = FALSE)
   }
   st0 <- rep(st0, length.out = nn)
   fixed <- st0 == 0
+  if (all(fixed)) {
+    return(density(rt, seq_len(nn)))
+  }
   out <- numeric(nn)
   if (any(fixed)) {
     out[fixed] <- density(rt[fixed, , drop = FALSE], which(fixed))
@@ -237,7 +311,12 @@ with_st0 <- function(density, rt, st0) {
   for (i in which(!fixed)) {
     earlier <- function(u) {
       rows <- rep(i, length(u))
-      density(pmax(rt[rows, , drop = FALSE] - u, 0), rows)
+      value <- density(pmax(rt[rows, , drop = FALSE] - u, 0), rows)
+      if (is_ad(value)) {
+        stop("st0 is not available under automatic differentiation.",
+             call. = FALSE)
+      }
+      value
     }
     out[i] <- stats::integrate(earlier, 0, st0[i])$value / st0[i]
   }
@@ -309,7 +388,7 @@ race_sim <- function(n, k, pars, draw, st0, reset) {
 }
 
 check_t0 <- function(t0) {
-  if (!is.vector(t0, "numeric") || length(t0) < 1) {
+  if (!(is.vector(t0, "numeric") || is_ad(t0)) || length(t0) < 1) {
     stop("t0 needs to be one value, or one value per trial.", call. = FALSE)
   }
 }

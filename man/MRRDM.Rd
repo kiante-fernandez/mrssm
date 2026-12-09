@@ -211,6 +211,36 @@ The \code{r} functions have no deadline: set the RTs after it, and their
 responses, to \code{NA} in what they return. Trials that were removed from
 the data for being too slow (truncation) are a different case, which is
 not handled.}
+
+\subsection{Gradients by automatic differentiation}{
+\code{dMRRDM} and \code{\link[=dMRrace]{dMRrace()}} can be differentiated by \pkg{RTMB}. Called
+with parameters of its AD type, as they are inside \code{RTMB::MakeADFun()}
+or in the function given to \code{StanEstimators::stan_sample()} with
+\code{grad_fun = "RTMB"}, they return a density of that type, and the
+gradient of what is computed from it is exact. The values are those
+without AD.
+
+A tape is recorded once, at the parameter values of that first call,
+and nothing on it can be compared. Under AD, therefore:
+\itemize{
+\item The checks of the parameters (\code{b} not below \code{A}, \code{reset} below \code{b})
+are made at those values only. Keep \code{t0} below the first RT of every
+trial while fitting, with a bound: beyond it the density is not 0 but
+\code{NaN}.
+\item Each quadrature grid keeps the number of nodes chosen at those values.
+The grid itself still follows the parameters, so this changes the
+numerical accuracy only.
+\item The accumulators are diffusions also when the drift rates do not
+change, so an accumulator with a negative drift rate can finish.
+(Without AD it never does then, as in \pkg{rtdists}.)
+\item \code{st0} needs to be 0.
+\item A \code{drift_fun}, and the \code{pdf} and \code{cdf} given to \code{dMRrace}, cannot
+compare parameters either: no \code{if}, \code{ifelse}, \code{pmax} or \code{pmin} on them
+(\code{min} and \code{max} work), and \code{RTMB::pnorm()} in place of
+\code{stats::pnorm()}.
+}
+
+\code{dMRLBA} cannot be differentiated.}
 }
 \section{The likelihood}{
 
@@ -576,6 +606,21 @@ rt7 <- rMRRDM(100, k = 2, A = 0, b = 1.5, t0 = 0.2, v = v,
               drift_fun = normalize)
 sum(log(dMRRDM(rt7, A = 0, b = 1.5, t0 = 0.2, v = v, drift_fun = normalize,
                silent = TRUE)))
+
+## gradients by automatic differentiation, with RTMB
+if (requireNamespace("RTMB", quietly = TRUE)) {
+  # scalers for the two selections, gamma, b and t0
+  nll <- function(p) {
+    v <- lapply(1:4, function(i) outer(values[, i], p[1:2]))
+    -sum(log(dMRRDM(rt5, A = 0, b = p[4], t0 = p[5], v = v, gamma = p[3],
+                    silent = TRUE)))
+  }
+  obj <- RTMB::MakeADFun(function(par) nll(par$p),
+                         list(p = c(3, 2, 0.5, 1.5, 0.2)), silent = TRUE)
+  obj$gr()
+  nlminb(obj$par, obj$fn, obj$gr, lower = c(0.1, 0.1, 0, 0.1, 0),
+         upper = c(10, 10, 1, 5, min(rt5$rt_1) - 0.01))$par
+}
 
 ## trials that were stopped 1.5 s after they began: the selections after
 ## that were not made

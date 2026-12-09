@@ -46,7 +46,9 @@
 #'   process at each selection, for example).
 #'
 #'   `st0`, `deadline` and selections that were not made (`NA`) are as in
-#'   [dMRRDM()].
+#'   [dMRRDM()], and so are gradients by automatic differentiation: `pdf` and
+#'   `cdf` then need to be functions that \pkg{RTMB} can record. With
+#'   `each = TRUE` the selections a trial does not have are then 1, not `NA`.
 #'
 #' @return The density of each trial (a vector with one element per row of
 #'   `rt`). With `each = TRUE`, a matrix with one row per trial and one

@@ -147,6 +147,34 @@
 #'   the data for being too slow (truncation) are a different case, which is
 #'   not handled.}
 #'
+#'   \subsection{Gradients by automatic differentiation}{
+#'   `dMRRDM` and [dMRrace()] can be differentiated by \pkg{RTMB}. Called
+#'   with parameters of its AD type, as they are inside `RTMB::MakeADFun()`
+#'   or in the function given to `StanEstimators::stan_sample()` with
+#'   `grad_fun = "RTMB"`, they return a density of that type, and the
+#'   gradient of what is computed from it is exact. The values are those
+#'   without AD.
+#'
+#'   A tape is recorded once, at the parameter values of that first call,
+#'   and nothing on it can be compared. Under AD, therefore:
+#'   * The checks of the parameters (`b` not below `A`, `reset` below `b`)
+#'     are made at those values only. Keep `t0` below the first RT of every
+#'     trial while fitting, with a bound: beyond it the density is not 0 but
+#'     `NaN`.
+#'   * Each quadrature grid keeps the number of nodes chosen at those values.
+#'     The grid itself still follows the parameters, so this changes the
+#'     numerical accuracy only.
+#'   * The accumulators are diffusions also when the drift rates do not
+#'     change, so an accumulator with a negative drift rate can finish.
+#'     (Without AD it never does then, as in \pkg{rtdists}.)
+#'   * `st0` needs to be 0.
+#'   * A `drift_fun`, and the `pdf` and `cdf` given to `dMRrace`, cannot
+#'     compare parameters either: no `if`, `ifelse`, `pmax` or `pmin` on them
+#'     (`min` and `max` work), and `RTMB::pnorm()` in place of
+#'     `stats::pnorm()`.
+#'
+#'   `dMRLBA` cannot be differentiated.}
+#'
 #' @section The likelihood:
 #' The density is that of Fernandez et al. The numbered equations below are
 #' theirs, with their numbers: Equations 1 to 24 of the paper and S4, S5 and
@@ -532,6 +560,21 @@
 #' sum(log(dMRRDM(rt7, A = 0, b = 1.5, t0 = 0.2, v = v, drift_fun = normalize,
 #'                silent = TRUE)))
 #'
+#' ## gradients by automatic differentiation, with RTMB
+#' if (requireNamespace("RTMB", quietly = TRUE)) {
+#'   # scalers for the two selections, gamma, b and t0
+#'   nll <- function(p) {
+#'     v <- lapply(1:4, function(i) outer(values[, i], p[1:2]))
+#'     -sum(log(dMRRDM(rt5, A = 0, b = p[4], t0 = p[5], v = v, gamma = p[3],
+#'                     silent = TRUE)))
+#'   }
+#'   obj <- RTMB::MakeADFun(function(par) nll(par$p),
+#'                          list(p = c(3, 2, 0.5, 1.5, 0.2)), silent = TRUE)
+#'   obj$gr()
+#'   nlminb(obj$par, obj$fn, obj$gr, lower = c(0.1, 0.1, 0, 0.1, 0),
+#'          upper = c(10, 10, 1, 5, min(rt5$rt_1) - 0.01))$par
+#' }
+#'
 #' ## trials that were stopped 1.5 s after they began: the selections after
 #' ## that were not made
 #' rt8 <- as.matrix(rt7[c("rt_1", "rt_2")])
@@ -546,7 +589,7 @@ NULL
 
 # Do the drift rates change between selections?
 changing <- function(v, gamma, drift_fun) {
-  !is.null(drift_fun) || any(gamma != 0) ||
+  !is.null(drift_fun) || is_ad(gamma) || any(gamma != 0) ||
     (is.list(v) && any(vapply(v, is.matrix, NA)))
 }
 
@@ -561,9 +604,14 @@ dMRRDM <- function(rt, response, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
                           reset = reset, deadline = deadline,
                           silent = silent))
   }
-  mr_race(rt, response, pars = list(A = A, b = b, t0 = t0, v = v, s = s),
-          drift = "v", pdf = rtdists::dwald, cdf = rtdists::pwald, st0 = st0,
-          reset = reset, deadline = deadline, silent = silent)
+  pars <- list(A = A, b = b, t0 = t0, v = v, s = s)
+  # rtdists cannot be taped; under AD the accumulators are those of the
+  # changing-drift case, where a negative drift rate can finish
+  ad <- any(rapply(pars, is_ad, how = "unlist"))
+  mr_race(rt, response, pars = pars, drift = "v",
+          pdf = if (ad) with_s(diffusion_pdf) else rtdists::dwald,
+          cdf = if (ad) with_s(diffusion_cdf) else rtdists::pwald,
+          st0 = st0, reset = reset, deadline = deadline, silent = silent)
 }
 
 #' @rdname MRRDM
