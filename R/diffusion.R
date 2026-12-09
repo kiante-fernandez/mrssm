@@ -34,8 +34,8 @@ position_density <- function(x, t, x0, b, v) {
     exp(2 * v * (b - x0)) * stats::dnorm(x, 2 * b - x0 + v * t, sqrt(t))
 }
 
-# The three functions above for a start uniform in [0, A]: their average
-# over x0. As in rtdists, A / 2 < 1e-10 is a start at 0.
+# The three functions above for a start uniform in [0, A]. As in rtdists,
+# A / 2 < 1e-10 is a start at 0.
 no_interval <- function(A, n = length(A)) {
   rep_len(A, n) < 2e-10
 }
@@ -51,8 +51,7 @@ wald_pdf_start <- function(t, A, b, v) {
   ifelse(no_interval(A, length(out)), at_zero, pmax(out / A, 0))
 }
 
-# Averaged numerically: the closed form divides by v and loses its digits
-# for a drift rate near 0.
+# Averaged numerically: the closed form is inaccurate for a drift near 0.
 wald_surv_start <- function(t, A, b, v) {
   if (all(no_interval(A))) {
     return(wald_surv_from(t, 0, b, v))
@@ -76,7 +75,6 @@ position_start <- function(x, t, A, b, v) {
   ifelse(no_interval(A, length(out)), at_zero, out)
 }
 
-# The diffusion in the form the race level takes an accumulator.
 diffusion_pdf <- function(rt, A, b, t0, v) {
   t <- rt - t0
   ifelse(t > 0, wald_pdf_start(pmax(t, 0), A, b, v), 0)
@@ -87,22 +85,16 @@ diffusion_cdf <- function(rt, A, b, t0, v) {
   ifelse(t > 0, 1 - wald_surv_start(pmax(t, 0), A, b, v), 0)
 }
 
-# The grid of evidence values follows each accumulator. After a selection of
-# duration t with drift rate v, evidence that was in [lo, hi] is in
-# [min(lo + v t, b) - REACH sqrt(t), min(b, hi + v t + REACH sqrt(t))], up to
-# a normal tail beyond REACH standard deviations. The number of nodes is
-# PER_SD for each standard deviation of the narrower of the two kernels the
-# grid meets: the one that carries evidence onto it and the one that carries
-# it on.
-# ponytail: at most QUAD_NODES[2] nodes, which stops resolving the kernel
-# when two selections are less than about 1 ms apart; raise it (the cost
-# grows with its square) if such trials matter
+# The quadrature grid follows each accumulator: after a selection of duration
+# t, evidence in [lo, hi] is within REACH sd of [lo + v t, hi + v t], below b.
+# PER_SD nodes per sd of the narrower kernel, within NODES; the upper limit
+# stops resolving selections less than about 1 ms apart.
 QUAD_REACH <- 8
 QUAD_PER_SD <- 3
 QUAD_NODES <- c(20, 400)
 START_NODES <- 100
 
-# Gauss-Legendre nodes and weights on [0, 1], kept for each number asked for.
+# Gauss-Legendre nodes and weights on [0, 1], kept for each n.
 quad_rules <- new.env(parent = emptyenv())
 legendre <- function(n) {
   key <- as.character(n)
@@ -127,8 +119,7 @@ position_kernel <- function(x, t, x0, b, v) {
 diffusion_trial <- function(gap, response, drift, A, b) {
   k <- length(gap)
   racing <- rep(TRUE, length(b))
-  # where the evidence of each racing accumulator is: an interval, and on it
-  # the nodes x with the probability at each, given it has not finished
+  # evidence of each racing accumulator: an interval, nodes x and weights p
   lo <- numeric(length(b))
   hi <- A
   at <- vector("list", length(b))
@@ -176,8 +167,6 @@ diffusion_trial <- function(gap, response, drift, A, b) {
   out
 }
 
-# Parameters in units of s. drift(i, racing, response, rt) gives the drift
-# rates of selection i from the selections made before it.
 changing_pars <- function(A, b, t0, v, s, gamma, drift_fun, reset, nn, k,
                           silent) {
   check_t0(t0)
@@ -218,7 +207,6 @@ changing_pars <- function(A, b, t0, v, s, gamma, drift_fun, reset, nn, k,
        n_v = n_v, reset = reset, drift = drift)
 }
 
-# x with the selections from i on removed.
 before <- function(x, i) {
   x[, seq_len(ncol(x)) >= i] <- NA
   x
@@ -236,7 +224,6 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
   n_v <- pars$n_v
   selected(response, n_v)
 
-  # drift rates of each selection, given the selections observed before it
   racing <- matrix(TRUE, nn, n_v)
   drift <- array(dim = c(nn, n_v, k))
   for (j in seq_len(k)) {

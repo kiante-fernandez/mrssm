@@ -1,10 +1,8 @@
-# Race level shared by all accumulator families (internal). Parameters are
-# given as in rtdists; nn is the number of trials, n_v of accumulators.
+# Race level shared by all accumulator families. Parameters are given as in
+# rtdists; nn is the number of trials, n_v the number of accumulators.
 
-# rt and response as trials x selections matrices; a data frame holds both.
-# A selection that was not made is NA. A trial with a deadline that made
-# fewer selections than there are columns is censored: it stopped at the
-# deadline (end), not at its last RT.
+# rt and response as trials x selections matrices. end is when a trial
+# stopped: its deadline if that cut it short (censored), else its last RT.
 trials <- function(rt, response, deadline = NA) {
   if (is.data.frame(rt)) {
     response <- rt[grep("^response(_[0-9]+)?$", names(rt))]
@@ -44,9 +42,8 @@ trials <- function(rt, response, deadline = NA) {
        end = ifelse(censored, deadline, last))
 }
 
-# One parameter as a trials x accumulators matrix. With k, an element of a
-# list can be a trials x selections matrix, and the parameter is then a
-# trials x accumulators x selections array.
+# One parameter as a trials x accumulators matrix, or with k as a trials x
+# accumulators x selections array if an accumulator has a matrix.
 par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
   if (!is.list(arg)) {
     arg <- if (dots) as.list(arg) else list(arg)
@@ -69,8 +66,6 @@ par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
   matrix(vapply(arg, rep, numeric(nn), length.out = nn), nn, n_v)
 }
 
-# A list with one vector or trials x selections matrix per accumulator, as a
-# trials x accumulators x selections array.
 selection_array <- function(arg, varname, nn, k) {
   out <- array(dim = c(nn, length(arg), k))
   for (i in seq_along(arg)) {
@@ -126,8 +121,7 @@ selected <- function(response, n_v) {
   out
 }
 
-# Density of each trial. pdf and cdf are those of one accumulator, such as
-# rtdists::dwald and pwald. With each, the density of each selection.
+# pdf and cdf are those of one accumulator, such as rtdists::dwald and pwald.
 mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
                     deadline, silent, each = FALSE) {
   data <- trials(rt, response, deadline)
@@ -158,7 +152,6 @@ mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
 # The densities below are function(rt, i): trials i at the RTs in rt, whose
 # last column is when each trial stopped.
 
-# One accumulator function for the trials in rows, at their accumulators acc.
 accumulator <- function(f, time, pars, trial, acc, selection = NULL) {
   if (length(trial) == 0) {
     return(numeric(0))
@@ -191,11 +184,8 @@ carry_density <- function(response, unselected, pars, pdf, cdf) {
   }
 }
 
-# Each selection is a new race from reset, timed from the selection before:
-# function(rt, i, races) gives the density of each of the first `races`
-# races, as trials x selections (1 for a race a trial does not have). A
-# censored trial has a last race without a winner. A parameter with a third
-# dimension has one slice per selection.
+# Each selection is a new race from reset, timed from the selection before.
+# Gives the density of each race, as trials x selections.
 reset_density <- function(data, pars, reset, pdf, cdf) {
   response <- data$response
   k <- ncol(response)
@@ -257,7 +247,6 @@ with_st0 <- function(density, rt, st0) {
   out
 }
 
-# The data frame the r functions return.
 race_frame <- function(rt, response, st0) {
   k <- ncol(rt)
   rt <- rt + stats::runif(nrow(rt), 0, rep(st0, length.out = nrow(rt)))
@@ -280,9 +269,8 @@ first_k <- function(rt, k, st0) {
   race_frame(rt, response, st0)
 }
 
-# k selections for races that change after a selection: draw(i, racing,
-# response, rt) gives each accumulator's time since the selection before,
-# from the selections made so far.
+# k selections for races that change after a selection. draw() gives each
+# accumulator's time since the selection before.
 select_k <- function(n, k, n_v, draw, after = NULL) {
   check_k(k, n_v)
   trial <- seq_len(n)

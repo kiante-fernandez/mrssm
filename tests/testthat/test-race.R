@@ -131,8 +131,7 @@ test_that("a deadline adds that no other accumulator finished by then", {
   one <- cbind(0.6, NA)
   none <- cbind(NA, NA)
   first <- cbind(2, NA)
-  # closed form when the accumulators do not change (rtdists is not
-  # vectorised over v for one RT)
+  # closed form (rtdists is not vectorised over v for one RT)
   pars <- list(A = 0.4, b = 1.1, t0 = 0.2)
   wald <- function(f, rt, acc) {
     vapply(acc, function(j) do.call(f, c(list(rt, v = v4[j]), pars)), 0)
@@ -146,7 +145,6 @@ test_that("a deadline adds that no other accumulator finished by then", {
   quadrature <- function(...) {
     dMRRDM(..., A = 0.4, b = 1.1, t0 = 0.2, v = same, silent = TRUE)
   }
-  # (a diffusion with a positive drift rate is the Wald of rtdists)
   expect_equal(quadrature(none, none, deadline = 1),
                models$stationary(none, none, deadline = 1), tolerance = 1e-10)
   expect_equal(quadrature(one, first, deadline = 1),
@@ -160,8 +158,7 @@ test_that("a deadline adds that no other accumulator finished by then", {
     models$reset(one, first, deadline = 1),
     wald(rtdists::dwald, 0.6, 2) * survive(0.6, c(1, 3, 4)) * waited
   )
-  # a trial with all its selections ignores the deadline, as does a trial
-  # whose deadline is NA
+  # no deadline for a trial with all its selections, or with deadline NA
   both <- rbind(c(0.6, 0.9), c(0.6, NA))
   picked <- rbind(c(2, 1), c(2, NA))
   for (model in models[c("stationary", "changing", "reset", "lba")]) {
@@ -211,11 +208,9 @@ test_that("stopped trials have the probability that simulation gives them", {
 })
 
 test_that("a model with an accumulator of its own can be built on dMRrace", {
-  # A recall model: every recall is a new race among the words not recalled
-  # yet. The drift rate of a word varies between races (eta) and is higher
-  # for the word after the one recalled last; typing a word takes time in
-  # which nothing races; a recall is a guess with probability 0.01; and the
-  # list ends after 30 s.
+  # A recall model: each recall is a new race among the words left, with
+  # drift variability (eta), a cue to the next word, typing time, a 1% guess
+  # rate and a 30 s limit.
   d_acc <- function(rt, A, b, t0, v, eta, type) {
     t <- pmax(rt - t0 - type, 0)
     k <- 1 + eta^2 * t
@@ -244,9 +239,8 @@ test_that("a model with an accumulator of its own can be built on dMRrace", {
     }
     base[trial, ] + 1.2 * (1:4 == response[trial, race - 1] + 1)
   }
-  # built on the package: the drift rates of each race from the recalls
-  # before it, and the typing time as a parameter of each race (the recalled
-  # word's; in the race a list ended in, each word's own)
+  # drift rates of each race from the recalls before it; typing time as a
+  # parameter of each race (the recalled word's, or each word's own at the end)
   v <- lapply(1:4, function(word) {
     t(vapply(1:3, function(trial) {
       vapply(1:4, function(race) {

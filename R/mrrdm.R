@@ -543,8 +543,7 @@
 #' @name MRRDM
 NULL
 
-# Drift rates change if v has one per selection (a matrix), gamma is not 0,
-# or there is a drift_fun.
+# Do the drift rates change between selections?
 changing <- function(v, gamma, drift_fun) {
   !is.null(drift_fun) || any(gamma != 0) ||
     (is.list(v) && any(vapply(v, is.matrix, NA)))

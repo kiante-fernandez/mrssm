@@ -12,9 +12,8 @@ v3 <- c(1.2, 0.8, 0.5)
 v_changing <- list(matrix(c(1.6, 1.0), 1), matrix(c(1.1, 1.4), 1),
                  matrix(c(0.7, 0.9), 1))
 
-# Probability that accumulator 1 is selected first, by RT `by`, and accumulator
-# 2 second, within `within` seconds: in simulated trials (hit) and from a
-# density(rt, response) integrated over the two RTs (window).
+# P(accumulator 1 first by `by`, then accumulator 2 within `within`): in
+# simulated trials (hit), and from a density integrated over both RTs (window).
 hit <- function(sim, by = 0.9, within = 0.6) {
   mean(!is.na(sim$rt_2) & sim$response_1 == 1 & sim$response_2 == 2 &
          sim$rt_1 <= by & sim$rt_2 - sim$rt_1 <= within)

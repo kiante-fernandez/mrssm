@@ -1,5 +1,4 @@
-# The drift rate of an item is its value times a scaler that differs between
-# the three selections.
+# Drift rate = value x a scaler that differs between the three selections.
 v <- lapply(1:4, function(i) outer(values[, i], c(1.7, 1.2, 2.3)))
 d <- function(gamma = 0, rt. = rt, v. = v, A = 0) {
   dMRRDM(rt., response, A = A, b = 1.4, t0 = 0.25, v = v., gamma = gamma,
@@ -16,8 +15,7 @@ test_that("dMRRDM equals the quadrature likelihood of the choose_k code", {
   ours <- lapply(c(0, 0.4, 1), function(gamma) log(d(gamma)))
   for (i in 1:3) {
     expect_equal(ours[[i]][1:3], stored[[i]][1:3], tolerance = 1e-8)
-    # the fourth trial has two selections 10 ms apart, which the fixed grid
-    # of that code (100 nodes on [-10, b)) is too coarse for
+    # two selections 10 ms apart: too close for the fixed grid of that code
     expect_equal(ours[[i]][4], stored[[i]][4], tolerance = 1e-4)
   }
 })
@@ -37,9 +35,8 @@ test_that("drift rates that do not change give the closed-form density", {
 })
 
 test_that("the grid follows an accumulator that moves far from 0", {
-  # a fourth accumulator with a strongly negative drift rate is never
-  # selected and all but never finishes, so it leaves the density unchanged;
-  # after 6 s it is about 36 below 0
+  # an accumulator with a drift rate of -6 is never selected and all but
+  # never finishes, so it leaves the density unchanged
   v <- list(matrix(c(1.0, 1.2), 1), matrix(c(0.8, 1.1), 1),
             matrix(c(0.5, 0.6), 1), matrix(c(-6, -6), 1))
   d <- function(v) {
@@ -79,8 +76,7 @@ test_that("competition lowers a drift rate by the best racing competitor", {
   expect_equal(compete(base, rbind(c(FALSE, TRUE, TRUE)), 0.5)[, 2:3],
                c(0.75, 0))
   expect_equal(compete(base, rbind(c(FALSE, FALSE, TRUE)), 0.5)[, 3], 0.5)
-  # with one selection the density is that of the RDM with those drift
-  # rates (here all positive: rtdists lets no negative drift rate finish)
+  # with one selection, the RDM with those drift rates (all positive here)
   rt1 <- c(0.5, 0.9, 1.4)
   r1 <- c(1, 2, 1)
   expect_equal(
@@ -127,8 +123,7 @@ test_that("what the changing-drift density cannot do is reported", {
   expect_equal(is.na(out), c(FALSE, TRUE, FALSE, FALSE))
 })
 
-# Drift rate rules of the choose_k paper, written as a user would: the drift
-# rates of a selection from the values of the items (given as v).
+# Drift rate rules of the choose_k paper as a drift_fun; v is the item values.
 best_other <- function(v, racing) {
   v[!racing] <- -Inf
   vapply(seq_len(ncol(v)), function(j) {
@@ -205,12 +200,11 @@ test_that("a drift_fun is given the selections made so far, and no others", {
 test_that("rMRRDM draws from the density of a drift_fun", {
   set.seed(1)
   n <- 2e5
-  # the rule uses the accumulators still racing and the RT before, which
-  # includes the variable part of the non-decision time
+  # uses the accumulators still racing and the RT before (st0 included)
   rule <- function(v, i, racing, response, rt) {
     v * (1 + 0.5 * if (i == 1) 0 else rt[, i - 1]) / (0.5 + rowSums(v * racing))
   }
-  # the rule uses the selection before: the next accumulator is cued
+  # uses the selection before: the next accumulator is cued
   cued <- function(v, i, racing, response, rt) {
     if (i == 1) v else v + 0.8 * (col(v) == response[, i - 1] + 1)
   }
