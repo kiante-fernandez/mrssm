@@ -33,3 +33,11 @@ window <- function(density, by = 0.9, within = 0.6, rel.tol = 1e-5) {
 expect_close <- function(simulated, p, n) {
   expect_lt(abs(simulated - p), 4 * sqrt(p * (1 - p) / n))
 }
+
+# The best value among the other accumulators that are still racing.
+best_other <- function(v, racing) {
+  v[!racing] <- -Inf
+  vapply(seq_len(ncol(v)), function(j) {
+    do.call(pmax, asplit(v[, -j, drop = FALSE], 2))
+  }, numeric(nrow(v)))
+}

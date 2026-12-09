@@ -254,17 +254,17 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
     racing[cbind(made, response[made, j])] <- FALSE
   }
   time <- cbind(rt, data$end)
+  ad <- any_ad(pars, drift, st0)
   if (!is.null(reset)) {
     races <- reset_density(
       data, list(A = pars$A, b = pars$b, t0 = pars$t0, v = drift),
       pars$reset, diffusion_pdf, diffusion_cdf
     )
-    return(with_st0(function(rt, i) row_prod(races(rt, i)), time, st0))
+    return(with_st0(function(rt, i) row_prod(races(rt, i)), time, st0,
+                    pars$t0[, 1], ad))
   }
 
   # under AD the recursion in R, which RTMB records; else the same in C++
-  ad <- is_ad(pars$A) || is_ad(pars$b) || is_ad(pars$t0) ||
-    any(vapply(drift, is_ad, NA))
   density <- function(rt, i) {
     if (!ad) {
       return(diffusion_trials(
@@ -294,7 +294,8 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
                   na.rm = TRUE) > 0
   ok <- which(!tied)
   out <- with_st0(function(rt, i) density(rt, ok[i]),
-                  time[ok, , drop = FALSE], rep(st0, length.out = nn)[ok])
+                  time[ok, , drop = FALSE], rep(st0, length.out = nn)[ok],
+                  pars$t0[ok, 1], ad)
   if (any(tied)) {
     warning("NA returned for trials with two selections at the same RT: ",
             "they have no density if the drift rates change between ",

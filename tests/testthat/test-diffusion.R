@@ -124,12 +124,6 @@ test_that("what the changing-drift density cannot do is reported", {
 })
 
 # Drift rate rules of the choose_k paper as a drift_fun; v is the item values.
-best_other <- function(v, racing) {
-  v[!racing] <- -Inf
-  vapply(seq_len(ncol(v)), function(j) {
-    do.call(pmax, asplit(v[, -j, drop = FALSE], 2))
-  }, numeric(nrow(v)))
-}
 logistic <- function(v, i, racing, response, rt) {
   c(1.7, 1.2, 2.3)[i] / (1 + exp(-5 * (v - best_other(v, racing))))
 }

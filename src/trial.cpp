@@ -96,11 +96,7 @@ static double surv_start(double t, double A, double b, double v,
 
 static double position_start(double x, double t, double A, double b,
                              double v) {
-  if (no_interval(A)) {
-    double sd = std::sqrt(t);
-    return (dnorm_std((x - v * t) / sd) -
-            std::exp(2.0 * v * b) * dnorm_std((x - 2.0 * b - v * t) / sd)) / sd;
-  }
+  if (no_interval(A)) return position(x, t, 0.0, b, v);
   double st = std::sqrt(t);
   double upper = pnorm_std((x - 2.0 * b + v * t + A) / st, true);
   double lower = pnorm_std((x - 2.0 * b + v * t) / st, true);

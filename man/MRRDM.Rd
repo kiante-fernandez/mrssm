@@ -233,7 +233,11 @@ numerical accuracy only.
 \item The accumulators are diffusions also when the drift rates do not
 change, so an accumulator with a negative drift rate can finish.
 (Without AD it never does then, as in \pkg{rtdists}.)
-\item \code{st0} needs to be 0.
+\item With \code{st0}, the average over the non-decision time is taken by a
+Gauss-Legendre rule with 30 nodes in place of \code{\link[stats:integrate]{stats::integrate()}},
+over the non-decision times at which the first RT of the trial is
+possible. \code{st0} can then be a parameter. Every trial with \code{st0} is
+computed 30 times, which is slow when the drift rates change.
 \item A \code{drift_fun}, and the \code{pdf} and \code{cdf} given to \code{dMRrace}, cannot
 compare parameters either: no \code{if}, \code{ifelse}, \code{pmax} or \code{pmin} on them
 (\code{min} and \code{max} work), and \code{RTMB::pnorm()} in place of

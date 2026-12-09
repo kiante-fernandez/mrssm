@@ -50,9 +50,7 @@ test_that("RTMB differentiates dMRRDM when the drift rates change", {
   best <- array(0, c(4, 4, 3))
   racing <- matrix(TRUE, 4, 4)
   for (i in 1:3) {
-    other <- replace(values, !racing, -Inf)
-    best[, , i] <- vapply(1:4, function(j) apply(other[, -j], 1, max),
-                          numeric(4))
+    best[, , i] <- best_other(values, racing)
     racing[cbind(1:4, response[, i])] <- FALSE
   }
   expect_taped(function(p) {
@@ -119,14 +117,45 @@ test_that("a tape stays accurate away from where it was recorded", {
   }
 })
 
+test_that("RTMB differentiates through st0, averaged by a fixed rule", {
+  # without AD the average is taken by integrate(), so the values agree to
+  # its accuracy; the gradient is checked on the tape itself
+  expect_averaged <- function(f, p) {
+    obj <- tape(f, p)
+    expect_equal(obj$fn(p), f(p), tolerance = 1e-6)
+    expect_equal(as.vector(obj$gr(p)), differences(obj$fn, p, h = 1e-5),
+                 tolerance = 1e-5)
+  }
+  # three trials of two selections keep the tapes small
+  rt2 <- rt[1:3, 1:2]
+  response2 <- response[1:3, 1:2]
+  v2 <- function(scaler) lapply(1:4, function(i) scaler * values[1:3, i])
+  changing <- function(p) {
+    ll(rt2, response2, A = 0, b = p[2], t0 = p[3], v = v2(p[1]), gamma = 0.4,
+       st0 = p[4])
+  }
+  expect_averaged(changing, c(1.7, 1.4, 0.25, 0.2))
+  # t0 + st0 is after the first RT of every trial
+  expect_averaged(changing, c(1.7, 1.4, 0.3, 0.45))
+  expect_averaged(function(p) {
+    ll(rt2, response2, A = 0.3, b = p[2], t0 = p[3], v = p[1] * values[1, ],
+       st0 = p[4])
+  }, c(1.7, 1.4, 0.25, 0.2))
+  expect_averaged(function(p) {
+    ll(rt2, response2, A = 0, b = p[2], t0 = p[3], v = v2(p[1]), gamma = 0.4,
+       reset = 0.2, st0 = 0.2)
+  }, c(1.7, 1.4, 0.25))
+  # a trial without a selection, stopped soon after the non-decision time
+  stopped <- rt2
+  stopped[2, ] <- NA
+  expect_averaged(function(p) {
+    ll(stopped, replace(response2, is.na(stopped), NA), A = 0, b = p[2],
+       t0 = p[3], v = v2(p[1]), gamma = 0.4, st0 = p[4],
+       deadline = c(NA, 0.45, NA))
+  }, c(1.7, 1.4, 0.3, 0.4))
+})
+
 test_that("what cannot be differentiated is reported", {
-  expect_error(tape(function(p) {
-    ll(rt, response, A = 0, b = p[1], t0 = 0.25, v = v_trial, gamma = 0.4,
-       st0 = 0.1)
-  }, 1.4), "st0 is not available under automatic differentiation")
-  expect_error(tape(function(p) {
-    ll(rt, response, A = 0, b = 1.4, t0 = 0.25, v = v_trial, st0 = p[1])
-  }, 0.1), "st0 cannot be a parameter")
   expect_error(tape(function(p) {
     sum(log(dMRLBA(rt, response, A = 0.5, b = p[1], t0 = 0.25,
                    mean_v = c(1, 1, 1, 1), sd_v = 1, silent = TRUE)))
