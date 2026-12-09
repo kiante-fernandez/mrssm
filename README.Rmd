@@ -11,7 +11,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# mrssm: Multi-Response Sequential Sampling Models in R
+# mrssm: Multi-Response Sequential Sampling Models in R <img src="man/figures/logo.png" align="right" height="139" alt="mrssm logo: accumulators reaching a threshold in order" />
 
 <!-- badges: start -->
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)

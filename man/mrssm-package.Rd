@@ -6,6 +6,8 @@
 \alias{mrssm-package}
 \title{mrssm: Multi-Response Sequential Sampling Models}
 \description{
+\if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
+
 Density and random generation functions for multi-response sequential
 sampling models. In a multi-response task several of the alternatives are
 selected in order, and each selection has a response time. The models are
