@@ -16,5 +16,7 @@
 #' multi-response sequential sampling model of the order and timing of
 #' selections. Manuscript.
 #'
+#' @useDynLib mrssm, .registration = TRUE
+#' @importFrom Rcpp sourceCpp
 #' @keywords internal
 "_PACKAGE"

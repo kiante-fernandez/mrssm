@@ -25,6 +25,8 @@ knitr::opts_chunk$set(
 devtools::install_github("kiante-fernandez/mrssm")
 ```
 
+The package has compiled code, so installing it from GitHub needs a C++ compiler (Rtools on Windows, the Xcode command line tools on macOS).
+
 ## Usage
 
 The `r` functions simulate trials and the `d` functions give their density. The arguments are those of the `rtdists` functions for the same model (`dRDM()`, `dLBA()`), plus the number of selections `k`. With one selection per trial the functions give the same values as `rtdists`.

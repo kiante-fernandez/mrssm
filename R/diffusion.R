@@ -262,7 +262,18 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
     return(with_st0(function(rt, i) row_prod(races(rt, i)), time, st0))
   }
 
+  # under AD the recursion in R, which RTMB records; else the same in C++
+  ad <- is_ad(pars$A) || is_ad(pars$b) || is_ad(pars$t0) ||
+    any(vapply(drift, is_ad, NA))
   density <- function(rt, i) {
+    if (!ad) {
+      return(diffusion_trials(
+        rt - pars$t0[i, 1], response[i, , drop = FALSE], data$made[i],
+        data$censored[i], unlist(lapply(drift, function(x) x[i, ])),
+        pars$A[i, , drop = FALSE], pars$b[i, , drop = FALSE], QUAD_REACH,
+        QUAD_PER_SD, QUAD_NODES, START_NODES
+      ))
+    }
     combine(lapply(seq_along(i), function(row) {
       trial <- i[row]
       made <- seq_len(data$made[trial])

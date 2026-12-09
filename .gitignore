@@ -6,3 +6,6 @@
 /*.tar.gz
 /*.Rcheck/
 tests/testthat/_problems
+src/*.o
+src/*.so
+src/*.dll

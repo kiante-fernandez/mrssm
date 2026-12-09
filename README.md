@@ -21,6 +21,9 @@ alternative.
 devtools::install_github("kiante-fernandez/mrssm")
 ```
 
+The package has compiled code, so installing it from GitHub needs a C++
+compiler (Rtools on Windows, the Xcode command line tools on macOS).
+
 ## Usage
 
 The `r` functions simulate trials and the `d` functions give their

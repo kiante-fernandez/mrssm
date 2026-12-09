@@ -218,3 +218,39 @@ test_that("rMRRDM draws from the density of a drift_fun", {
   check(A = 0, drift_fun = rule, st0 = 0.3)
   check(A = 0.4, drift_fun = cued, reset = 0)
 })
+
+test_that("the C++ recursion equals the one in R", {
+  # diffusion_trial() is the reference and what RTMB records; without AD the
+  # package runs diffusion_trials() in C++
+  set.seed(7)
+  n <- 60
+  k <- 3
+  n_v <- 4
+  gap <- matrix(rexp(n * k, 2) + 0.01, n, k)
+  gap[1:5, 2] <- 0.008
+  time <- cbind(t(apply(gap, 1, cumsum)), 0)
+  response <- t(replicate(n, sample(n_v, k)))
+  made <- sample(0:k, n, replace = TRUE, prob = c(1, 2, 3, 6))
+  censored <- made < k
+  censored[made == k | (made > 0 & runif(n) < 0.3)] <- FALSE
+  time[, k + 1] <- time[cbind(1:n, pmax(made, 1))] * (made > 0) + runif(n, 0.2, 1)
+  drift <- array(rnorm(n * n_v * k, 1, 1.5), c(n, n_v, k))
+  b <- matrix(runif(n * n_v, 1, 2), n, n_v)
+  for (A in list(matrix(0, n, n_v), matrix(runif(n * n_v, 0.1, 0.9), n, n_v))) {
+    in_r <- vapply(seq_len(n), function(row) {
+      steps <- seq_len(made[row] + censored[row])
+      until <- time[row, c(seq_len(made[row]), if (censored[row]) k + 1)]
+      diffusion_trial(diff(c(0, until)),
+                      c(response[row, seq_len(made[row])],
+                        if (censored[row]) NA),
+                      lapply(steps, function(i) drift[row, , i]),
+                      A[row, ], b[row, ])
+    }, 0)
+    in_cpp <- diffusion_trials(time, response, made, censored,
+                               as.vector(drift), A, b, QUAD_REACH,
+                               QUAD_PER_SD, QUAD_NODES, START_NODES)
+    use <- made + censored > 0
+    expect_true(sum(use) > 50 && all(in_r[use] > 0))
+    expect_equal(in_cpp[use], in_r[use], tolerance = 1e-10)
+  }
+})
