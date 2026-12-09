@@ -52,7 +52,7 @@ is needed. They are given like drift rates: a numeric vector with one
 value per accumulator, or a \code{list} with one element per accumulator,
 each a vector of trialwise values. With \code{reset}, an element of the list
 can also be a matrix with one row per trial (or one row, for all trials)
-and one column per selection, as can an element of \code{A} and \code{b}.}
+and one column per selection.}
 
 \item{st0}{variability of non-decision time, such that \code{t0} is uniformly
 distributed between \code{t0} and \code{t0} + \code{st0}. Default is 0. Can be

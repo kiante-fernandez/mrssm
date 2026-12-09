@@ -42,8 +42,9 @@ trials <- function(rt, response, deadline = NA) {
        end = ifelse(censored, deadline, last))
 }
 
-# One parameter as a trials x accumulators matrix, or with k as a trials x
-# accumulators x selections array if an accumulator has a matrix.
+# One parameter as a trials x accumulators matrix. A parameter given like
+# a drift rate is, with k, a trials x accumulators x selections array if an
+# accumulator has a matrix.
 par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
   if (!is.list(arg)) {
     arg <- if (dots) as.list(arg) else list(arg)
@@ -51,7 +52,7 @@ par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
     stop("if ", varname, " is a list, its length needs to correspond to ",
          "the number of accumulators.", call. = FALSE)
   }
-  per_selection <- !is.null(k) && any(vapply(arg, is.matrix, NA))
+  per_selection <- dots && !is.null(k) && any(vapply(arg, is.matrix, NA))
   ok <- vapply(arg, function(x) {
     is.numeric(x) && length(x) >= 1 && (per_selection || is.vector(x))
   }, NA)
@@ -70,10 +71,6 @@ selection_array <- function(arg, varname, nn, k) {
   out <- array(dim = c(nn, length(arg), k))
   for (i in seq_along(arg)) {
     x <- arg[[i]]
-    if (!is.numeric(x) || length(x) < 1) {
-      stop(varname, "[[", i, "]] needs to be a numeric vector or matrix!",
-           call. = FALSE)
-    }
     if (is.matrix(x)) {
       if (!nrow(x) %in% c(1, nn) || !ncol(x) %in% c(1, k)) {
         stop("if ", varname, "[[", i, "]] is a matrix, it needs one row per ",
@@ -192,7 +189,7 @@ reset_density <- function(data, pars, reset, pdf, cdf) {
   n_v <- ncol(reset)
   later <- pars
   later$A <- pars$A * 0
-  later$b <- pars$b - as.vector(reset)
+  later$b <- pars$b - reset
   later$t0 <- pars$t0 * 0
   function(rt, i, races = k) {
     racing <- matrix(TRUE, length(i), n_v)
@@ -219,7 +216,7 @@ reset_density <- function(data, pars, reset, pdf, cdf) {
 
 reset_matrix <- function(reset, pars) {
   reset <- par_matrix(reset, "reset", FALSE, nrow(pars$b), ncol(pars$b))
-  if (any(as.vector(reset) >= pars$b)) {
+  if (any(reset >= pars$b)) {
     stop("reset needs to be smaller than b.", call. = FALSE)
   }
   reset

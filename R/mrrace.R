@@ -21,7 +21,7 @@
 #'   value per accumulator, or a `list` with one element per accumulator,
 #'   each a vector of trialwise values. With `reset`, an element of the list
 #'   can also be a matrix with one row per trial (or one row, for all trials)
-#'   and one column per selection, as can an element of `A` and `b`.
+#'   and one column per selection.
 #' @param each logical. With `reset`, should the density of each selection
 #'   be returned in place of their product? Default is `FALSE`.
 #'

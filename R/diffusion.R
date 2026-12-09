@@ -169,17 +169,8 @@ diffusion_trial <- function(gap, response, drift, A, b) {
 
 changing_pars <- function(A, b, t0, v, s, gamma, drift_fun, reset, nn, k,
                           silent) {
-  check_t0(t0)
-  if (!is.list(v)) {
-    v <- as.list(v)
-  }
-  n_v <- length(v)
-  if (!silent) {
-    message("Results based on ", n_v, " accumulators/drift rates.")
-  }
-  pars <- Map(par_matrix, list(A = A, b = b, t0 = t0, s = s),
-              c("A", "b", "t0", "s"), FALSE,
-              MoreArgs = list(nn = nn, n_v = n_v))
+  pars <- race_pars(list(A = A, b = b, t0 = t0, s = s, v = v), "v", nn,
+                    silent, k)
   if (any(pars$b < pars$A)) {
     stop("b cannot be smaller than A!", call. = FALSE)
   }
@@ -190,10 +181,9 @@ changing_pars <- function(A, b, t0, v, s, gamma, drift_fun, reset, nn, k,
   if (!is.null(reset)) {
     reset <- reset_matrix(reset, pars) / pars$s
   }
-  base <- selection_array(v, "v", nn, k)
   gamma <- rep(gamma, length.out = k)
   drift <- function(i, racing, response, rt) {
-    out <- matrix(base[, , i], nn)
+    out <- if (is.matrix(pars$v)) pars$v else matrix(pars$v[, , i], nn)
     if (!is.null(drift_fun)) {
       out <- drift_fun(out, i, racing, response, rt)
       if (!is.numeric(out) || !identical(dim(out), dim(racing))) {
@@ -204,12 +194,7 @@ changing_pars <- function(A, b, t0, v, s, gamma, drift_fun, reset, nn, k,
     compete(out, racing, gamma[i]) / pars$s
   }
   list(A = pars$A / pars$s, b = pars$b / pars$s, t0 = pars$t0[, 1],
-       n_v = n_v, reset = reset, drift = drift)
-}
-
-before <- function(x, i) {
-  x[, seq_len(ncol(x)) >= i] <- NA
-  x
+       n_v = ncol(pars$b), reset = reset, drift = drift)
 }
 
 diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
@@ -227,7 +212,9 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
   racing <- matrix(TRUE, nn, n_v)
   drift <- array(dim = c(nn, n_v, k))
   for (j in seq_len(k)) {
-    drift[, , j] <- pars$drift(j, racing, before(response, j), before(rt, j))
+    later <- col(rt) >= j
+    drift[, , j] <- pars$drift(j, racing, replace(response, later, NA),
+                               replace(rt, later, NA))
     made <- which(!is.na(response[, j]))
     racing[cbind(made, response[made, j])] <- FALSE
   }
