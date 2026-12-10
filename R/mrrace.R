@@ -22,8 +22,8 @@
 #'   each a vector of trialwise values. With `reset`, an element of the list
 #'   can also be a matrix with one row per trial (or one row, for all trials)
 #'   and one column per selection.
-#' @param each logical. With `reset`, should the density of each selection
-#'   be returned in place of their product? Default is `FALSE`.
+#' @param per_selection logical. With `reset`, should the density of each
+#'   selection be returned in place of their product? Default is `FALSE`.
 #'
 #' @details Without `reset`, the density of a trial is the product of `pdf`
 #'   of the selected accumulators at their RTs and of `1 - cdf` of the other
@@ -41,7 +41,8 @@
 #'   of a race can depend on the selections made before it: compute them
 #'   from `response` and `rt`.
 #'
-#'   With `each = TRUE` the density of each race is returned separately, for
+#'   With `per_selection = TRUE` the density of each race is returned
+#'   separately, for
 #'   models that change it before multiplying (a mixture with a contaminant
 #'   process at each selection, for example).
 #'
@@ -49,12 +50,14 @@
 #'   [dMRRDM()], and so are gradients by automatic differentiation: `pdf` and
 #'   `cdf` then need to be functions that \pkg{RTMB} can record, and with
 #'   `st0` the average assumes that no accumulator finishes before `t0`. With
-#'   `each = TRUE` the selections a trial does not have are then 1, not `NA`.
+#'   `per_selection = TRUE` the selections a trial does not have are then 1,
+#'   not `NA`.
 #'
 #' @return The density of each trial (a vector with one element per row of
-#'   `rt`). With `each = TRUE`, a matrix with one row per trial and one
-#'   column per selection, whose rows multiply to that density: the density
-#'   of each selection, the probability that no accumulator finished by the
+#'   `rt`). With `per_selection = TRUE`, a matrix with one row per trial and
+#'   one column per selection, whose rows multiply to that density: the
+#'   density of each selection, the probability that no accumulator finished
+#'   by the
 #'   deadline in the column after the last selection of a trial that the
 #'   deadline stopped, and `NA` for the selections a trial does not have.
 #'
@@ -101,14 +104,14 @@
 #' # the density of each race, mixed with a 1% chance of a random selection
 #' # at a random time
 #' races <- dMRrace(rt, response, pdf = d_acc, cdf = p_acc, A = 0, b = 1.2,
-#'                  t0 = 0.2, v = v, eta = 0.5, reset = 0, each = TRUE,
+#'                  t0 = 0.2, v = v, eta = 0.5, reset = 0, per_selection = TRUE,
 #'                  silent = TRUE)
 #' racing <- matrix(4:2, 3, 3, byrow = TRUE)
 #' 0.99 * races + 0.01 / (racing * 10)
 #'
 #' @export
 dMRrace <- function(rt, response, pdf, cdf, A, b, t0, ..., st0 = 0,
-                    reset = NULL, deadline = NA, each = FALSE,
+                    reset = NULL, deadline = NA, per_selection = FALSE,
                     silent = FALSE) {
   dots <- list(...)
   if (length(dots) == 0 || is.null(names(dots)) || any(names(dots) == "")) {
@@ -117,5 +120,6 @@ dMRrace <- function(rt, response, pdf, cdf, A, b, t0, ..., st0 = 0,
   }
   mr_race(rt, response, pars = c(list(A = A, b = b, t0 = t0), dots),
           drift = names(dots), pdf = pdf, cdf = cdf, st0 = st0, reset = reset,
-          deadline = deadline, silent = silent, each = each)
+          deadline = deadline, silent = silent,
+          per_selection = per_selection)
 }

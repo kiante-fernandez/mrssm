@@ -201,7 +201,7 @@ selected <- function(response, n_v) {
 
 # pdf and cdf are those of one accumulator, such as rtdists::dwald and pwald.
 mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
-                    deadline, silent, each = FALSE) {
+                    deadline, silent, per_selection = FALSE) {
   data <- trials(rt, response, deadline)
   nn <- nrow(data$rt)
   pars <- race_pars(pars, drift, nn, silent, ncol(data$rt))
@@ -211,16 +211,17 @@ mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
     with_st0(density, time, st0, pars$t0[, 1])
   }
   if (is.null(reset)) {
-    if (each || any(vapply(pars, is.list, NA))) {
-      stop("each = TRUE and a parameter that changes between selections ",
-           "need reset: only then is every selection a race of its own.",
+    if (per_selection || any(vapply(pars, is.list, NA))) {
+      stop("per_selection = TRUE and a parameter that changes between ",
+           "selections need reset: only then is every selection a race of ",
+           "its own.",
            call. = FALSE)
     }
     density <- carry_density(data$response, !chosen, pars, pdf, cdf)
     return(average(density))
   }
   races <- reset_density(data, pars, reset_matrix(reset, pars), pdf, cdf)
-  if (!each) {
+  if (!per_selection) {
     return(average(function(rt, i) row_prod(races(rt, i))))
   }
   # only the first race depends on the non-decision time

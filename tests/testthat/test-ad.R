@@ -102,7 +102,7 @@ test_that("RTMB differentiates dMRrace with an accumulator of its own", {
   }
   p <- c(1.7, 1.4, 0.25, 0.5)
   expect_taped(function(p) sum(log(race(p))), p)
-  expect_taped(function(p) sum(log(race(p, each = TRUE))), p)
+  expect_taped(function(p) sum(log(race(p, per_selection = TRUE))), p)
 })
 
 test_that("a tape stays accurate away from where it was recorded", {

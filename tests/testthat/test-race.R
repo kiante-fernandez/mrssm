@@ -77,14 +77,13 @@ test_that("dMRrace with the accumulators of rtdists is dMRRDM and dMRLBA", {
                     sd_v = 0.5, reset = 0),
                models$lba_reset(rt50, response50))
   # a parameter per selection, with the diffusion of the package
-  per_selection <- race(diffusion_pdf, diffusion_cdf, v = by_selection,
-                        reset = 0.2)
-  expect_equal(per_selection, models$changing_reset(rt50, response50))
+  trial <- race(diffusion_pdf, diffusion_cdf, v = by_selection, reset = 0.2)
+  expect_equal(trial, models$changing_reset(rt50, response50))
   # the density of each selection multiplies to that of the trial
-  each <- race(diffusion_pdf, diffusion_cdf, v = by_selection, reset = 0.2,
-               each = TRUE)
-  expect_equal(dim(each), c(50L, 3L))
-  expect_equal(apply(each, 1, prod), per_selection)
+  races <- race(diffusion_pdf, diffusion_cdf, v = by_selection, reset = 0.2,
+                per_selection = TRUE)
+  expect_equal(dim(races), c(50L, 3L))
+  expect_equal(apply(races, 1, prod), trial)
   # and st0 changes the first selection only
   rows <- 1:6
   jittered <- function(...) {
@@ -92,11 +91,12 @@ test_that("dMRrace with the accumulators of rtdists is dMRRDM and dMRLBA", {
             A = 0.4, b = 1.1, t0 = 0.2, v = by_selection, reset = 0.2,
             st0 = 0.2, silent = TRUE, ...)
   }
-  each_st0 <- jittered(each = TRUE)
-  expect_equal(apply(each_st0, 1, prod), jittered(), tolerance = 1e-6)
-  expect_equal(each_st0[, 2:3], each[rows, 2:3])
+  races_st0 <- jittered(per_selection = TRUE)
+  expect_equal(apply(races_st0, 1, prod), jittered(), tolerance = 1e-6)
+  expect_equal(races_st0[, 2:3], races[rows, 2:3])
 
-  expect_error(race(diffusion_pdf, diffusion_cdf, v = v4, each = TRUE),
+  expect_error(race(diffusion_pdf, diffusion_cdf, v = v4,
+                    per_selection = TRUE),
                "need reset")
   expect_error(race(diffusion_pdf, diffusion_cdf, v = by_selection),
                "need reset")
@@ -252,7 +252,8 @@ test_that("a model with an accumulator of its own can be built on dMRrace", {
   type <- lapply(1:4, function(word) ifelse(is.na(won), letters[, word], won))
   races <- dMRrace(rt, response, pdf = d_acc, cdf = p_acc, A = 0, b = b,
                    t0 = start, v = v, eta = eta, type = type, reset = 0,
-                   deadline = 30, each = TRUE, silent = TRUE)
+                   deadline = 30, per_selection = TRUE,
+                   silent = TRUE)
   recall <- !is.na(response)
   ours <- races
   ours[recall] <- 0.99 * races[recall] + 0.01 / ((5 - col(rt))[recall] * 60)

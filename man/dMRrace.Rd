@@ -16,7 +16,7 @@ dMRrace(
   st0 = 0,
   reset = NULL,
   deadline = NA,
-  each = FALSE,
+  per_selection = FALSE,
   silent = FALSE
 )
 }
@@ -69,17 +69,18 @@ with fewer selections than \code{rt} has columns was stopped. One value, or
 one value per trial. Default is \code{NA}: such a trial ended with its last
 selection. See Details.}
 
-\item{each}{logical. With \code{reset}, should the density of each selection
-be returned in place of their product? Default is \code{FALSE}.}
+\item{per_selection}{logical. With \code{reset}, should the density of each
+selection be returned in place of their product? Default is \code{FALSE}.}
 
 \item{silent}{logical. Should the number of accumulators used be
 suppressed? Default is \code{FALSE} which prints the number of accumulators.}
 }
 \value{
 The density of each trial (a vector with one element per row of
-\code{rt}). With \code{each = TRUE}, a matrix with one row per trial and one
-column per selection, whose rows multiply to that density: the density
-of each selection, the probability that no accumulator finished by the
+\code{rt}). With \code{per_selection = TRUE}, a matrix with one row per trial and
+one column per selection, whose rows multiply to that density: the
+density of each selection, the probability that no accumulator finished
+by the
 deadline in the column after the last selection of a trial that the
 deadline stopped, and \code{NA} for the selections a trial does not have.
 }
@@ -106,7 +107,8 @@ as a matrix has one column per selection, which is how the parameters
 of a race can depend on the selections made before it: compute them
 from \code{response} and \code{rt}.
 
-With \code{each = TRUE} the density of each race is returned separately, for
+With \code{per_selection = TRUE} the density of each race is returned
+separately, for
 models that change it before multiplying (a mixture with a contaminant
 process at each selection, for example).
 
@@ -114,7 +116,8 @@ process at each selection, for example).
 \code{\link[=dMRRDM]{dMRRDM()}}, and so are gradients by automatic differentiation: \code{pdf} and
 \code{cdf} then need to be functions that \pkg{RTMB} can record, and with
 \code{st0} the average assumes that no accumulator finishes before \code{t0}. With
-\code{each = TRUE} the selections a trial does not have are then 1, not \code{NA}.
+\code{per_selection = TRUE} the selections a trial does not have are then 1,
+not \code{NA}.
 }
 \examples{
 ## the MR-RDM is this race with the accumulator of rtdists
@@ -155,7 +158,7 @@ dMRrace(rt, response, pdf = d_acc, cdf = p_acc, A = 0, b = 1.2, t0 = 0.2,
 # the density of each race, mixed with a 1\% chance of a random selection
 # at a random time
 races <- dMRrace(rt, response, pdf = d_acc, cdf = p_acc, A = 0, b = 1.2,
-                 t0 = 0.2, v = v, eta = 0.5, reset = 0, each = TRUE,
+                 t0 = 0.2, v = v, eta = 0.5, reset = 0, per_selection = TRUE,
                  silent = TRUE)
 racing <- matrix(4:2, 3, 3, byrow = TRUE)
 0.99 * races + 0.01 / (racing * 10)
