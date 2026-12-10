@@ -63,7 +63,7 @@ test_that("RTMB differentiates dMRRDM when the drift rates change", {
 })
 
 test_that("RTMB differentiates the closed forms, resets and deadlines", {
-  # drift rates that do not change: the value is that of the rtdists path
+  # drift rates that do not change: the closed form
   expect_taped(function(p) {
     ll(rt, response, A = p[4], b = p[2], t0 = p[3], v = p[1] * values[1, ])
   }, c(1.7, 1.4, 0.25, 0.5))
@@ -178,11 +178,10 @@ test_that("what cannot be differentiated is reported", {
 })
 
 test_that("a tape and a plain call treat a negative drift rate alike", {
-  rt2 <- rbind(c(0.62, 0.95), c(0.71, 0.88))
-  response2 <- rbind(c(1, 2), c(2, 1))
+  # in trial 2, accumulator 4 (v = -0.5) is selected
   expect_taped(function(p) {
-    sum(log(dMRRDM(rt2, response2, A = 0, b = 1, t0 = 0.2,
-                   v = c(p, 1, -0.5), silent = TRUE)))
+    ll(rt[1:2, 1:2], response[1:2, 1:2], A = 0, b = 1, t0 = 0.2,
+       v = c(p, 1, 0.8, -0.5))
   }, 1.5)
 })
 

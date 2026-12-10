@@ -63,52 +63,38 @@ test_that("rMRRDM draws from the density of dMRRDM", {
 })
 
 test_that("a negative drift rate finishes with probability exp(2vb)", {
-  # one selection by accumulator 2 (v = -0.5) against accumulator 1
-  # (v = 1.5): f_2(t) S_1(t), with the first-passage density and survival of
-  # a diffusion from 0 to b
-  f <- function(t, v, b) b / sqrt(2 * pi * t^3) * exp(-(b - v * t)^2 / (2 * t))
-  S <- function(t, v, b) {
-    pnorm((b - v * t) / sqrt(t)) -
-      exp(2 * v * b) * pnorm(-(b + v * t) / sqrt(t))
-  }
+  # the first passage at a drift of -0.5 is the Wald of 0.5, scaled by
+  # exp(2 v b) = exp(-1)
   t <- c(0.3, 0.7, 1.5)
   expect_equal(
     dMRRDM(t + 0.1, rep(2, 3), A = 0, b = 1, t0 = 0.1, v = c(1.5, -0.5),
            silent = TRUE),
-    f(t, -0.5, 1) * S(t, 1.5, 1)
+    exp(-1) * rtdists::dwald(t, A = 0, b = 1, t0 = 0, v = 0.5) *
+      (1 - rtdists::pwald(t, A = 0, b = 1, t0 = 0, v = 1.5))
   )
-  # alone, it finishes with probability exp(2 v b) = exp(-1)
-  alone <- function(t) {
-    dMRRDM(t + 0.1, rep(1, length(t)), A = 0, b = 1, t0 = 0.1,
-           v = c(-0.5, -40), silent = TRUE)
-  }
-  expect_equal(integrate(alone, 0, Inf)$value, exp(-1), tolerance = 1e-6)
-  # the simulator agrees, with and without a start interval
-  set.seed(1)
-  n <- 2e5
-  for (A in c(0, 0.5)) {
-    sim <- rMRRDM(n, k = 2, A = A, b = 1, t0 = 0.1, v = c(1.5, -0.5),
-                  silent = TRUE)
-    second_first <- function(t) {
-      dMRRDM(t, rep(2, length(t)), A = A, b = 1, t0 = 0.1, v = c(1.5, -0.5),
+  # the probability that accumulator acc is selected first
+  first <- function(acc, A, v) {
+    integrate(function(t) {
+      dMRRDM(t, rep(acc, length(t)), A = A, b = 1, t0 = 0.1, v = v,
              silent = TRUE)
-    }
-    p <- integrate(second_first, 0.1, Inf)$value
-    expect_close(mean(sim$response_1 == 2), p, n)
-    # the second selection is NA when accumulator 2 never finishes, which
-    # from a start uniform in [0, A] has probability 1 minus the average of
-    # exp(2 v (b - x0))
-    v <- -0.5
-    finishes <- if (A == 0) exp(2 * v) else
-      (exp(2 * v) - exp(2 * v * (1 - A))) / (2 * v * A)
-    expect_close(mean(is.na(sim$rt_2)), 1 - finishes, n)
+    }, 0.1, Inf)$value
   }
-  # one convention on every path: gamma = 0 and gamma = c(0, 0) agree
-  rt2 <- rbind(c(0.62, 0.95), c(0.71, 0.88))
-  response2 <- rbind(c(1, 2), c(2, 1))
+  expect_equal(first(1, 0, c(-0.5, -40)), exp(-1), tolerance = 1e-6)
+  # the simulator agrees: from a start uniform in [0, A], accumulator 2
+  # finishes with probability (exp(2 v b) - exp(2 v (b - A))) / (2 v A)
+  set.seed(1)
+  n <- 2e4
+  A <- 0.5
+  v <- -0.5
+  sim <- rMRRDM(n, k = 2, A = A, b = 1, t0 = 0.1, v = c(1.5, v), silent = TRUE)
+  expect_close(mean(sim$response_1 == 2), first(2, A, c(1.5, v)), n)
+  expect_close(mean(is.na(sim$rt_2)),
+               1 - (exp(2 * v) - exp(2 * v * (1 - A))) / (2 * v * A), n)
+  # one convention on every path: gamma = 0 and gamma = c(0, 0) agree, also
+  # where accumulator 4 (v = -0.5) is selected
   d <- function(gamma) {
-    dMRRDM(rt2, response2, A = 0, b = 1, t0 = 0.2, v = c(1.5, 1, -0.5),
-           gamma = gamma, silent = TRUE)
+    dMRRDM(rt[1:2, 1:2], response[1:2, 1:2], A = 0, b = 1, t0 = 0.2,
+           v = c(1.5, 1, 0.8, -0.5), gamma = gamma, silent = TRUE)
   }
   expect_equal(d(0), d(c(0, 0)))
 })

@@ -45,6 +45,15 @@ wald_surv_from <- function(t, x0, b, v) {
   pnorm((d - v * t) / sqrt(t)) - exp(2 * v * d + lower)
 }
 
+# Time to go a distance d at drift v: a negative drift gets there with
+# probability exp(2 v d), and otherwise never.
+r_passage <- function(d, v) {
+  out <- statmod::rinvgauss(length(d), mean = d / abs(v), shape = d^2)
+  away <- which(v < 0)
+  out[away[stats::runif(length(away)) > exp(2 * v[away] * d[away])]] <- Inf
+  out
+}
+
 # Position at time t of a diffusion from x0 that has not reached b.
 position_density <- function(x, t, x0, b, v) {
   (exp(-(x - x0 - v * t)^2 / (2 * t)) -
@@ -74,11 +83,37 @@ wald_pdf_start <- function(t, A, b, v) {
   ifelse(flat, at_zero, pmax(out, 0))
 }
 
-# Averaged numerically: the closed form is inaccurate for a drift near 0.
+# In closed form, but numerically under AD and where v A is near 0, where
+# the closed form cancels.
 wald_surv_start <- function(t, A, b, v) {
   if (all(no_interval(A))) {
     return(wald_surv_from(t, 0, b, v))
   }
+  if (any_ad(t, A, b, v)) {
+    return(surv_average(t, A, b, v))
+  }
+  n <- max(length(t), length(A), length(b), length(v))
+  t <- rep_len(t, n)
+  A <- rep_len(A, n)
+  b <- rep_len(b, n)
+  v <- rep_len(v, n)
+  st <- sqrt(t)
+  # integrals over the distance d to b of the two terms of wald_surv_from()
+  ramp <- function(d) {
+    z <- (d - v * t) / st
+    st * (z * pnorm(z) + dnorm(z))
+  }
+  image <- function(d) {
+    exp(2 * v * d + pnorm(-(d + v * t) / st, log.p = TRUE)) +
+      pnorm((d - v * t) / st)
+  }
+  out <- (ramp(b) - ramp(b - A) - (image(b) - image(b - A)) / (2 * v)) / A
+  near0 <- abs(v * A) < 1e-3
+  out[near0] <- surv_average(t[near0], A[near0], b[near0], v[near0])
+  out
+}
+
+surv_average <- function(t, A, b, v) {
   n <- max(length(t), length(A), length(b), length(v))
   q <- legendre(START_NODES)
   drop(wald_surv_from(t, outer(rep_len(A, n), q$nodes), b, v) %*% q$weights)
@@ -199,10 +234,7 @@ diffusion_trial <- function(gap, response, drift, A, b) {
                 j)
       width <- hi[j] - lo[j]
       n <- ceiling(value_of(QUAD_PER_SD * width / sqrt(min(t, gap[i + 1]))))
-      # as in C++: a width that is not finite gives NaN, not an error
-      n <- if (is.finite(n)) min(max(n, QUAD_NODES[1]), QUAD_NODES[2]) else
-        QUAD_NODES[1]
-      q <- legendre(n)
+      q <- legendre(min(max(n, QUAD_NODES[1], na.rm = TRUE), QUAD_NODES[2]))
       x <- lo[j] + width * q$nodes
       moved <- if (i == 1) {
         position_start(x, t, A[j], b[j], v[j])
@@ -346,11 +378,7 @@ r_diffusion_race <- function(n, k, A, b, t0, v, s, st0, gamma, drift_fun,
   drift <- NULL
   draw <- function(i, racing, response, rt) {
     drift <<- pars$drift(i, racing, response, rt + nondecision)
-    d <- pars$b - x
-    finish <- statmod::rinvgauss(n * n_v, mean = d / abs(drift), shape = d^2)
-    # a negative drift rate reaches the threshold with probability exp(2vd)
-    finish[stats::runif(n * n_v) > exp(2 * drift * d)] <- Inf
-    matrix(finish, n, n_v)
+    matrix(r_passage(pars$b - x, drift), n, n_v)
   }
   after <- function(i, racing, gap) {
     move <- which(racing, arr.ind = TRUE)

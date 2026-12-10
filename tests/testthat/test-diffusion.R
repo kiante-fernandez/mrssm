@@ -227,7 +227,8 @@ test_that("the C++ recursion equals the one in R", {
   made <- sample(0:k, n, replace = TRUE, prob = c(1, 2, 3, 6))
   censored <- made < k
   censored[made == k | (made > 0 & runif(n) < 0.3)] <- FALSE
-  time[, k + 1] <- time[cbind(1:n, pmax(made, 1))] * (made > 0) + runif(n, 0.2, 1)
+  time[, k + 1] <- time[cbind(1:n, pmax(made, 1))] * (made > 0) +
+    runif(n, 0.2, 1)
   drift <- array(rnorm(n * n_v * k, 1, 1.5), c(n, n_v, k))
   b <- matrix(runif(n * n_v, 1, 2), n, n_v)
   for (A in list(matrix(0, n, n_v), matrix(runif(n * n_v, 0.1, 0.9), n, n_v))) {
@@ -247,4 +248,8 @@ test_that("the C++ recursion equals the one in R", {
     expect_true(sum(use) > 50 && all(in_r[use] > 0))
     expect_equal(in_cpp[use], in_r[use], tolerance = 1e-10)
   }
+  # an infinite drift rate gives NaN in both, not an error in R
+  expect_true(is.nan(diffusion_trial(c(0.4, 0.3), 1:2,
+                                     list(c(1, 1, -Inf), c(1, 1, 1)),
+                                     c(0, 0, 0), c(1, 1, 1))))
 })

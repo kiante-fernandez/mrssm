@@ -634,16 +634,9 @@ rMRRDM <- function(n, k, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
   }
   pars <- race_pars(list(A = A, b = b, t0 = t0, v = v, s = s), drift = "v",
                     nn = n, silent = silent)
-  # start uniform in [0, A] (or at start), then inverse Gaussian to b
+  # start uniform in [0, A] (or at start), then the first passage to b
   draw <- function(start = stats::runif(length(pars$A), 0, pars$A)) {
-    distance <- (pars$b - start) / pars$s
-    drift <- pars$v / pars$s
-    finish <- statmod::rinvgauss(length(distance),
-                                 mean = distance / abs(drift),
-                                 shape = distance^2)
-    # a negative drift rate reaches the threshold with probability exp(2vd)
-    finish[stats::runif(length(finish)) > exp(2 * drift * distance)] <- Inf
-    matrix(finish, n)
+    matrix(r_passage((pars$b - start) / pars$s, pars$v / pars$s), n)
   }
   race_sim(n, k, pars, draw, st0, reset)
 }
