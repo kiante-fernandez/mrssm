@@ -91,7 +91,7 @@ normalize <- function(v, i, racing, response, rt) {
 }
 rt2 <- rMRRDM(500, k = 2, A = 0, b = 1, t0 = 0.3, v = v, drift_fun = normalize)
 sum(log(dMRRDM(rt2, A = 0, b = 1, t0 = 0.3, v = v, drift_fun = normalize)))
-#> [1] -975.7101
+#> [1] -1052.575
 ```
 
 ## Fitting
@@ -121,7 +121,7 @@ fit <- nlminb(c(scale = 2, gamma = 0.2, b = 1, t0 = 0.1), nll,
 round(rbind(true = c(3, 0.5, 1.5, 0.3), estimate = fit$par), 2)
 #>          scale gamma    b   t0
 #> true      3.00  0.50 1.50 0.30
-#> estimate  3.05  0.55 1.36 0.33
+#> estimate  2.96  0.43 1.63 0.28
 ```
 
 A simple model of free recall of five words: each recall is a new race
@@ -154,7 +154,7 @@ fit <- nlminb(c(b = 1, t0 = 0.2, v = 1, boost = 0), nll,
 round(rbind(true = c(1.5, 0.5, 0.4, 1), estimate = fit$par), 2)
 #>             b   t0    v boost
 #> true     1.50 0.50 0.40  1.00
-#> estimate 1.47 0.52 0.35  1.05
+#> estimate 1.52 0.49 0.41  1.04
 ```
 
 For an accumulator that the package does not have (a drift rate that
