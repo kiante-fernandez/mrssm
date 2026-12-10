@@ -143,6 +143,9 @@ round(rbind(true = c(1.5, 0.5, 0.4, 1), estimate = fit$par), 2)
 For an accumulator that the package does not have (a drift rate that
 varies between recalls, for example), see `?dMRrace`.
 
+`vignette("mrssm")` goes through both examples in more detail: the
+model, the fit, and a check of the fit.
+
 ## Reference
 
 Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I. A
@@ -151,4 +154,4 @@ selections. Manuscript.
 
 ## License
 
-MIT License.
+GPL (\>= 3), the licence of `rtdists`.

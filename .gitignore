@@ -9,3 +9,6 @@ tests/testthat/_problems
 src/*.o
 src/*.so
 src/*.dll
+inst/doc
+/doc/
+/Meta/

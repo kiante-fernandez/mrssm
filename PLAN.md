@@ -1,6 +1,6 @@
 # mrssm plan
 
-Updated 2026-12-09.
+Updated 2026-12-10.
 
 `mrssm` is for multi-response race models what `rtdists` is for single-response ones: `d` and `r` functions with an analytic likelihood, following the design of `rtdists`. Two models are in, the MR-RDM and the MR-LBA, and the means to build others on them: a drift rate rule of the user's own (`drift_fun`), a race for an accumulator of the user's own (`dMRrace`), trials with fewer selections, and a deadline. `dMRRDM` and `dMRrace` can be differentiated by RTMB. The interface is documented in `?dMRRDM`, `?dMRLBA` and `?dMRrace`; what was built, how it was checked and what was found is in the commit messages. The reference for the MR-RDM is the analysis code of `choose_k`, which is not modified.
 
@@ -35,7 +35,12 @@ Updated 2026-12-09.
     - What closes it for both is the likelihood in a form that can be differentiated: the Stan functions, or an R path without comparisons on parameters.
   - *EMC2* (3.4.1) defines a model as `dfun`, `pfun` and `rfun` for one accumulator plus a `log_likelihood` that calls its race likelihood, which is the split used here. Whether its data format can carry several responses per trial is not checked.
   - *Other software* (C++, Python, Julia): WienR and RWiener show the form that ports, with the math as scalar functions of plain doubles, in logs, in files that do not touch R types. That would be a rewrite of the accumulator level.
-- **Release work.** A vignette, pkgdown, NEWS.md, the R-CMD-check action.
+- **Release work, what is left for CRAN** (prepared 2026-12-10: version 0.1.0, `NEWS.md`, the licence of `rtdists`, references in `Description`, a vignette with the value-based choice and the simple recall model, `cran-comments.md`, a GitHub workflow for `R CMD check` on macOS, Windows and Linux). `R CMD check --as-cran` passes here without its remote steps (0 errors, 0 warnings, the one note is about HTML Tidy on this machine). Not done, on purpose, while the repository is private:
+  - the remote steps of the CRAN check (links, incoming checks), win-builder and R-hub: they send the package to outside services;
+  - the workflow has never run: it starts when `main` is pushed, and it is the first build on Windows and Linux of a package that now has compiled code;
+  - a check without the suggested packages could not be made here (RTMB sits in R's main library and cannot be hidden); every use of RTMB, knitr and rmarkdown is conditional by inspection;
+  - `Authors@R` has one author. The wording of the argument descriptions follows `rtdists`; whether its authors are to be named as contributors or copyright holders is Kianté's decision;
+  - pkgdown, and the "experimental" badge in the README.
 
 ## To circle back to
 
@@ -66,6 +71,8 @@ All on 2026-12-07.
 - Gradients come from RTMB recording the package's R code, not from Stan code, hand-derived derivatives or C++ templates (2026-12-09). A survey of about 30 packages and systems found: most software for these models avoids gradients (EMC2, pmwg, DMC, ggdmc, dRiftDM, hddm, PyDDM); gradients derived by hand exist for closed-form and series densities (WienR, fddm, rtmpt, Stan's Wiener functions); the rest write the likelihood in a language that differentiates it (Stan, JAX, Julia). R density functions written for an AD system are rare and none is for response times (RTMBdist, LaMa, nimbleEcology). Measured on one `choose_k` participant (97 trials, 6 parameters): a gradient takes 0.062 s on a tape of `dMRRDM`, 0.11 s on the project's own tape, 0.09 s by finite differences in C++ and 0.82 s by finite differences in R; only the tape's cost does not grow with the number of parameters.
 - Under AD a comparison of parameters is made on their values when the tape is recorded, and only where that is a check of the arguments or changes the numerical accuracy alone (the number of nodes of a grid). What changes the result is recorded as an operation (`min`, `max`). This is the rule RTMBdist states for its own code.
 - The recursion of the changing-drift density exists twice (2026-12-09): `diffusion_trial()` in R, which is the reference and what RTMB records, and `diffusion_trials()` in C++, which the package runs when no argument is of the AD type. A test keeps them equal (to 1e-10 on random trials with negative drift rates, gaps of 8 ms, start intervals and censored trials). This is how LaMa is built. Measured with an optimised build: 300 trials with two selections 0.023 s to 0.004 s, with three 0.118 s to 0.026 s; the `choose_k` participant 0.069 s to 0.009 s per value, so a finite-difference gradient in 6 parameters takes 0.11 s (0.82 s before; 0.07 s on the tape). The package now has compiled code and needs a C++ compiler to install from source. `devtools::load_all()` compiles without optimisation, and `R CMD INSTALL` reuses object files it finds in `src/`: time only a clean install.
+- The licence is GPL (>= 3), that of `rtdists` (2026-12-10; it was MIT). The help pages follow the wording of `rtdists` for the arguments, and `rtdists` is GPL with several copyright holders.
+- The C++ takes its Gauss-Legendre rules from `legendre()` in R (statmod) the first time each is needed (2026-12-10), in place of computing them itself: one source for the nodes, and no code of unclear origin in the package.
 - The quadrature grid follows each accumulator (2026-12-09). It replaces the paper's fixed grid, so values differ from the paper's code where that grid was inaccurate.
 
 Chosen without being asked, so open to change: the names `drift_fun`, `dMRrace`, `deadline` and `each`, and the arguments `drift_fun` is called with; a trials × selections matrix per accumulator for drift rates that change; `gamma` as a numeric argument for competition; an exact simulator in place of a stepped one; a new drift rate after a reset in the MR-LBA.

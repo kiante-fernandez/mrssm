@@ -4,3 +4,5 @@
 ^README\.Rmd$
 ^PLAN\.md$
 ^data-raw$
+^cran-comments\.md$
+^\.github$
