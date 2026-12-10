@@ -1,9 +1,10 @@
 # Draws the hex sticker: man/figures/logo.svg and logo.png.
 # Four simulated accumulators rise to a threshold; the first three to reach
 # it are numbered in the order they finish, and the fourth is still racing.
-# 518 x 600 units, pointy top (the size hexSticker writes). Colours are the
+# 518 x 600 units, pointy top (the size hexSticker writes). Colors are the
 # Nature palette of ggsci, pal_npg("nrc"). Needs rsvg-convert and, for the
-# same letters, the font Avenir Next; the text is saved as outlines.
+# same letters, the font PT Sans (SIL Open Font License); the text is saved
+# as outlines.
 # Run from the package root: Rscript data-raw/logo.R
 
 blue <- "#3C5488"
@@ -34,12 +35,11 @@ points <- function(a) {
   paste(sprintf("%.1f,%.1f", X((seq_along(a$x) - 1) / steps), Y(a$x)),
         collapse = " ")
 }
-font <- paste0("font-family=\"Avenir Next, Helvetica Neue, Helvetica, Arial, ",
-               "sans-serif\" font-weight=\"700\" text-anchor=\"middle\"")
-line <- function(a, colour, width) {
+font <- "font-family=\"PT Sans\" font-weight=\"700\" text-anchor=\"middle\""
+line <- function(a, color, width) {
   sprintf(paste0("<polyline points=\"%s\" fill=\"none\" stroke=\"%s\" ",
                  "stroke-width=\"%d\" stroke-linejoin=\"round\" ",
-                 "stroke-linecap=\"round\"/>"), points(a), colour, width)
+                 "stroke-linecap=\"round\"/>"), points(a), color, width)
 }
 badge <- function(i) {
   c(sprintf(paste0("<circle cx=\"%.1f\" cy=\"172\" r=\"30\" fill=\"%s\" ",

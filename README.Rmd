@@ -121,4 +121,4 @@ Fernandez, K. A., Callaway, F., Karmarkar, U. R., & Krajbich, I. A multi-respons
 
 ## License
 
-GPL (>= 3), the licence of `rtdists`.
+GPL (>= 3), the license of `rtdists`.

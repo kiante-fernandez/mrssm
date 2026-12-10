@@ -15,7 +15,16 @@ any_ad <- function(...) {
 }
 
 value_of <- function(x) {
-  if (is_ad(x)) get("getValues", asNamespace("RTMB"))(x) else x
+  if (!is_ad(x)) {
+    return(x)
+  }
+  # RTMB does not export this; its tests here run on RTMB 1.9 and 2.0
+  read <- get0("getValues", asNamespace("RTMB"), inherits = FALSE)
+  if (is.null(read)) {
+    stop("this version of RTMB is not supported: it has no getValues().",
+         call. = FALSE)
+  }
+  read(x)
 }
 
 pnorm <- function(q, log.p = FALSE) {

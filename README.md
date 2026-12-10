@@ -154,4 +154,4 @@ selections. Manuscript.
 
 ## License
 
-GPL (\>= 3), the licence of `rtdists`.
+GPL (\>= 3), the license of `rtdists`.

@@ -14,7 +14,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 In a multi-response task a person makes several selections in a trial, in
 some order, and each selection has a response time. `mrssm` gives the
 likelihood of such data under race models and simulates from them. It does
-not fit models: its density functions are handed to an optimiser or a
+not fit models: its density functions are handed to an optimizer or a
 sampler.
 
 This vignette builds and fits two models from start to finish:
@@ -71,7 +71,7 @@ head(choices, 3)
 ### Fitting
 
 The negative log-likelihood is the sum of `-log(dMRRDM(...))` over the
-trials. Here it is minimised with `nlminb()`. The non-decision time `t0` is
+trials. Here it is minimized with `nlminb()`. The non-decision time `t0` is
 kept below the fastest first response time, because data before `t0` are
 impossible.
 
@@ -160,7 +160,7 @@ things differ from the choice model:
   (`reset = 0`). Each recall is then a new race among the words not recalled
   yet, timed from the recall before.
 - The drift rates depend on what was just recalled: the word that followed
-  it in the list gets a boost, because people tend to recall neighbours in
+  it in the list gets a boost, because people tend to recall neighbors in
   the order they studied them.
 
 The second point is a rule of our own, so it goes in as a `drift_fun`: a

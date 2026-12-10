@@ -12,3 +12,5 @@ src/*.dll
 inst/doc
 /doc/
 /Meta/
+PLAN.md
+.Rprofile

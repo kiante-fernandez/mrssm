@@ -131,7 +131,7 @@ test_that("a deadline adds that no other accumulator finished by then", {
   one <- cbind(0.6, NA)
   none <- cbind(NA, NA)
   first <- cbind(2, NA)
-  # closed form (rtdists is not vectorised over v for one RT)
+  # closed form (rtdists is not vectorized over v for one RT)
   pars <- list(A = 0.4, b = 1.1, t0 = 0.2)
   wald <- function(f, rt, acc) {
     vapply(acc, function(j) do.call(f, c(list(rt, v = v4[j]), pars)), 0)

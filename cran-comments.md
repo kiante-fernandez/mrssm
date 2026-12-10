@@ -5,13 +5,13 @@ This is a new package.
 ## Test environments
 
 - macOS (local), R 4.5.3: `R CMD check --as-cran`
-- GitHub Actions: macOS (release), Windows (release), Ubuntu (devel, release, oldrel-1)
+- GitHub Actions: macOS (release), Windows (release), Ubuntu (devel, release, oldrel-1), and Ubuntu (release) without the suggested package RTMB
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-- The note is that of a new submission.
+- New submission.
 
 ## Notes
 
