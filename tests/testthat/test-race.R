@@ -284,3 +284,39 @@ test_that("a model with an accumulator of its own can be built on dMRrace", {
   expect_equal(ours, direct)
   expect_true(all(direct[!is.na(direct)] > 0))
 })
+
+test_that("arguments that would be read wrongly or give NaN are errors", {
+  d <- function(...) {
+    dMRRDM(cbind(0.6, 0.9), cbind(1, 2), A = 0, b = 1, t0 = 0.2, ...,
+           silent = TRUE)
+  }
+  # a matrix of drift rates is not one accumulator per element
+  expect_error(d(v = matrix(1, 1, 3)), "v cannot be a matrix")
+  expect_error(rMRRDM(2, k = 2, A = 0, b = 1, t0 = 0.2, v = matrix(1, 2, 3),
+                      silent = TRUE), "v cannot be a matrix")
+  expect_error(dMRRDM(cbind(0.6, NA), cbind(1, NA), A = 0, b = 1, t0 = 0.2,
+                      v = c(1, 1, 1), deadline = Inf, silent = TRUE),
+               "deadline needs to be one value")
+  # gamma is checked whatever its values
+  expect_error(d(v = c(1, 1, 1), gamma = c(0, 0, 0)), "gamma needs to be")
+  expect_error(d(v = c(1, 1, 1), gamma = NA), "gamma needs to be")
+  expect_equal(d(v = c(1, 1, 1), gamma = c(0, 0)), d(v = c(1, 1, 1)),
+               tolerance = 1e-10)
+  # the simulators check st0 and k as the densities do
+  r <- function(...) {
+    rMRRDM(2, A = 0, b = 1, t0 = 0.2, v = c(1, 1, 1), silent = TRUE, ...)
+  }
+  expect_error(r(k = 2, st0 = -1), "st0 needs to be")
+  expect_error(r(k = 2, gamma = 0.2, st0 = -1), "st0 needs to be")
+  expect_error(r(k = 1.5), "k needs to be")
+  # the scale of the gamma is not taken for another distribution, nor
+  # together with its rate
+  lba <- function(...) {
+    dMRLBA(cbind(0.6, 0.9), cbind(1, 2), A = 0.5, b = 1, t0 = 0.2, ...,
+           silent = TRUE)
+  }
+  expect_error(lba(mean_v = c(1, 1, 1), sd_v = 1, scale_v = 5),
+               "unused argument")
+  expect_error(lba(shape_v = c(1, 1, 1), rate_v = 3, scale_v = 2,
+                   distribution = "gamma"), "cannot both be given")
+})

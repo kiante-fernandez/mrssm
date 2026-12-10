@@ -47,8 +47,9 @@ wald_surv_from <- function(t, x0, b, v) {
 
 # Position at time t of a diffusion from x0 that has not reached b.
 position_density <- function(x, t, x0, b, v) {
-  dnorm(x, x0 + v * t, sqrt(t)) -
-    exp(2 * v * (b - x0)) * dnorm(x, 2 * b - x0 + v * t, sqrt(t))
+  (exp(-(x - x0 - v * t)^2 / (2 * t)) -
+     exp(2 * v * (b - x0) - (x - 2 * b + x0 - v * t)^2 / (2 * t))) /
+    sqrt(2 * pi * t)
 }
 
 # The three functions above for a start uniform in [0, A]. As in rtdists,
@@ -65,10 +66,12 @@ wald_pdf_start <- function(t, A, b, v) {
   z <- function(d) (d - v * t) / sqrt(t)
   out <- (v * (pnorm(z(b)) - pnorm(z(b - A))) +
             (dnorm(z(b - A)) - dnorm(z(b))) / sqrt(t)) / A
+  flat <- no_interval(A, length(out))
+  at_zero <- rep(at_zero, length.out = length(out))
   if (is_ad(out)) {
-    return(out)
+    return(put(out, at_zero[flat], flat))
   }
-  ifelse(no_interval(A, length(out)), at_zero, pmax(out, 0))
+  ifelse(flat, at_zero, pmax(out, 0))
 }
 
 # Averaged numerically: the closed form is inaccurate for a drift near 0.
@@ -92,10 +95,12 @@ position_start <- function(x, t, A, b, v) {
   lower <- p(x - 2 * b + v * t, log.p = TRUE)
   image <- exp(2 * v * (x - b) + upper + log1p(-exp(lower - upper)))
   out <- (p(x - v * t) - p(x - A - v * t) - image) / A
+  flat <- no_interval(A, length(out))
+  at_zero <- rep(at_zero, length.out = length(out))
   if (is_ad(out)) {
-    return(out)
+    return(put(out, at_zero[flat], flat))
   }
-  ifelse(no_interval(A, length(out)), at_zero, out)
+  ifelse(flat, at_zero, out)
 }
 
 # The diffusion as an accumulator: 0 until the non-decision time has passed.
@@ -115,7 +120,12 @@ diffusion_cdf <- function(rt, A, b, t0, v) {
 
 # An accumulator function of the diffusion with the arguments of dwald.
 with_s <- function(f) {
-  function(rt, A, b, t0, v, s) f(rt, A / s, b / s, t0, v / s)
+  function(rt, A, b, t0, v, s) {
+    if (any(value_of(b) < value_of(A))) {
+      stop("b cannot be smaller than A!", call. = FALSE)
+    }
+    f(rt, A / s, b / s, t0, v / s)
+  }
 }
 
 # The quadrature grid follows each accumulator: after a selection of duration
@@ -327,6 +337,7 @@ r_diffusion_race <- function(n, k, A, b, t0, v, s, st0, gamma, drift_fun,
   pars <- changing_pars(A, b, t0, v, s, gamma, drift_fun, reset, n, k, silent)
   n_v <- pars$n_v
   # drawn before the race: drift_fun is given the RTs, which include it
+  check_st0(st0)
   nondecision <- pars$t0[, 1] + stats::runif(n, 0, rep(st0, length.out = n))
   x <- matrix(stats::runif(n * n_v, 0, pars$A), n, n_v)
   drift <- NULL

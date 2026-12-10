@@ -87,9 +87,10 @@ trials <- function(rt, response, deadline = NA) {
   last <- numeric(nrow(rt))
   last[n > 0] <- rt[cbind(which(n > 0), n[n > 0])]
   if (!(is.numeric(deadline) || all(is.na(deadline))) ||
+        any(is.infinite(deadline)) ||
         !length(deadline) %in% c(1, nrow(rt))) {
-    stop("deadline needs to be one value, or one value per trial.",
-         call. = FALSE)
+    stop("deadline needs to be one value, or one value per trial, and ",
+         "finite.", call. = FALSE)
   }
   deadline <- rep(deadline, length.out = nrow(rt))
   if (any(deadline < last, na.rm = TRUE)) {
@@ -108,6 +109,10 @@ trials <- function(rt, response, deadline = NA) {
 # accumulator has a matrix.
 par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
   if (!is.list(arg)) {
+    if (dots && !is.null(dim(arg))) {
+      stop(varname, " cannot be a matrix: give a list with one element per ",
+           "accumulator.", call. = FALSE)
+    }
     arg <- if (dots) as.list(arg) else list(arg)
   } else if (!dots && length(arg) != n_v) {
     stop("if ", varname, " is a list, its length needs to correspond to ",
@@ -301,9 +306,7 @@ reset_matrix <- function(reset, pars) {
 # as rtdists does, or under AD with a rule that can be recorded.
 with_st0 <- function(density, rt, st0, t0) {
   nn <- nrow(rt)
-  if (!is.numeric(st0) || anyNA(value_of(st0)) || any(value_of(st0) < 0)) {
-    stop("st0 needs to be a numeric vector with values >= 0.", call. = FALSE)
-  }
+  check_st0(st0)
   st0 <- rep(st0, length.out = nn)
   # a parameter is never taken as 0: its value changes after the recording
   fixed <- !is_ad(st0) & value_of(st0) == 0
@@ -347,6 +350,7 @@ st0_rule <- function(density, rt, st0, t0, i) {
 }
 
 race_frame <- function(rt, response, st0) {
+  check_st0(st0)
   k <- ncol(rt)
   rt <- rt + stats::runif(nrow(rt), 0, rep(st0, length.out = nrow(rt)))
   out <- data.frame(rt, response)
@@ -416,8 +420,14 @@ check_t0 <- function(t0) {
   }
 }
 
+check_st0 <- function(st0) {
+  if (!is.numeric(st0) || anyNA(value_of(st0)) || any(value_of(st0) < 0)) {
+    stop("st0 needs to be a numeric vector with values >= 0.", call. = FALSE)
+  }
+}
+
 check_k <- function(k, n_v) {
-  if (length(k) != 1 || k < 1 || k > n_v) {
+  if (length(k) != 1 || k < 1 || k > n_v || k != round(k)) {
     stop("k needs to be a single number from 1 to the number of ",
          "accumulators.", call. = FALSE)
   }

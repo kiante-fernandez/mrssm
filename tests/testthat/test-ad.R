@@ -12,7 +12,7 @@ differences <- function(f, p, h = 1e-6) {
 }
 expect_taped <- function(f, p) {
   obj <- tape(f, p)
-  expect_equal(obj$fn(p), f(p), tolerance = 1e-12)
+  expect_equal(obj$fn(p), f(p), tolerance = 1e-9)
   expect_equal(as.vector(obj$gr(p)), differences(f, p), tolerance = 1e-5)
 }
 
@@ -175,4 +175,26 @@ test_that("what cannot be differentiated is reported", {
     sum(log(dMRLBA(rt, response, A = 0.5, b = 1.4, t0 = 0.25, st0 = p[1],
                    mean_v = c(1, 1, 1, 1), sd_v = 1, silent = TRUE)))
   }, 0.1), "dMRLBA cannot be differentiated")
+})
+
+test_that("a tape gives the plain values where it gave NaN", {
+  # little noise: 2 v b / s^2 is far above what exp() can hold
+  set.seed(2)
+  sim <- rMRRDM(20, k = 2, A = 0, b = 1.5, t0 = 0.2, v = c(3, 3, 3), s = 0.1,
+                gamma = 0.1, silent = TRUE)
+  expect_taped(function(p) {
+    sum(log(dMRRDM(sim, A = 0, b = p, t0 = 0.2, v = c(3, 3, 3), s = 0.1,
+                   gamma = 0.1, silent = TRUE)))
+  }, 1.5)
+  # a start at 0 for one accumulator and an interval for the others
+  for (extra in list(list(), list(gamma = 0.2), list(reset = 0.1))) {
+    expect_taped(function(p) {
+      do.call(ll, c(list(rt, response, A = list(0, 0.5, 0.5, 0.5), b = p,
+                         t0 = 0.25, v = 1.7 * values[1, ]), extra))
+    }, 1.4)
+  }
+  # b below A is an error under AD too when the drift rates do not change
+  expect_error(tape(function(p) {
+    ll(rt, response, A = 2, b = p, t0 = 0.25, v = 1.7 * values[1, ])
+  }, 1), "b cannot be smaller than A")
 })

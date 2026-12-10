@@ -36,8 +36,12 @@ Updated 2026-12-10.
   - *Other software* (C++, Python, Julia): WienR and RWiener show the form that ports, with the math as scalar functions of plain doubles, in logs, in files that do not touch R types. That would be a rewrite of the accumulator level.
 - **Release work, what is left for CRAN** (prepared 2026-12-10: version 0.1.0, `NEWS.md`, the licence of `rtdists`, references in `Description`, a vignette with the value-based choice and the simple recall model, `cran-comments.md`, a GitHub workflow for `R CMD check` on macOS, Windows and Linux). `R CMD check --as-cran` passes here without its remote steps (0 errors, 0 warnings, the one note is about HTML Tidy on this machine). Not done, on purpose, while the repository is private:
   - the remote steps of the CRAN check (links, incoming checks), win-builder and R-hub: they send the package to outside services;
-  - the workflow ran for the first time on 2026-12-10, when `main` was pushed: the first build on Windows and Linux of a package that now has compiled code. macOS passed; the other four were still running when this was written;
+  - the workflow passed on all five (macOS, Windows, Ubuntu with R devel, release and oldrel-1) on 2026-12-10, for the commit before the fixes of the correctness review; it has to run again on those;
   - a check without the suggested packages could not be made here (RTMB sits in R's main library and cannot be hidden); every use of RTMB, knitr and rmarkdown is conditional by inspection;
+  - before the repository is made public, three things are Kianté's to decide: whether this file and the history of commit messages, which name both projects and what was found about them, go public with it; whether the package goes public before the paper, since the help pages hold its derivations; and the names chosen without being asked (`drift_fun`, `dMRrace`, `deadline`, `each`), which are hard to change after a release;
+  - the logo's letters are outlines of Avenir Next, a commercial font; an open font would remove the question;
+  - `.Rprofile` (`require(devtools)`) is tracked and would run for anyone who starts R in a clone;
+  - spelling of the help pages was not checked (the `spelling` package is not installed);
   - pkgdown.
 
 ## To circle back to
@@ -72,6 +76,7 @@ All on 2026-12-07.
 - Kianté is the only author in `Authors@R`, and the package keeps its "experimental" badge (both decided 2026-12-10).
 - The licence is GPL (>= 3), that of `rtdists` (2026-12-10; it was MIT). The help pages follow the wording of `rtdists` for the arguments, and `rtdists` is GPL with several copyright holders.
 - The C++ takes its Gauss-Legendre rules from `legendre()` in R (statmod) the first time each is needed (2026-12-10), in place of computing them itself: one source for the nodes, and no code of unclear origin in the package.
+- A correctness review of all of `R/` and `src/` (2026-12-10) found ten things, all reproduced and all fixed with a test: under AD, `NaN` with little noise (an `Inf * 0` in `position_density()`), `NaN` when some accumulators start at 0 and others in an interval, and no check of `b` against `A` when the drift rates do not change; a drift rate matrix read as one accumulator per element; and six smaller ones (a non-finite deadline, `scale_v` of the gamma, `st0` and `k` in the simulators, `gamma` when it is all 0, a `NaN` turned into 0 in C++, the unexported `getValues`, which stays). The review also confirmed the simulators against the densities, the C++ against the R recursion on 6000 trials, and the gradients against finite differences.
 - The quadrature grid follows each accumulator (2026-12-09). It replaces the paper's fixed grid, so values differ from the paper's code where that grid was inaccurate.
 
 Chosen without being asked, so open to change: the names `drift_fun`, `dMRrace`, `deadline` and `each`, and the arguments `drift_fun` is called with; a trials × selections matrix per accumulator for drift rates that change; `gamma` as a numeric argument for competition; an exact simulator in place of a stepped one; a new drift rate after a reset in the MR-LBA.

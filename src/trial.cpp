@@ -63,7 +63,7 @@ static double pdf_start(double t, double A, double b, double v) {
   double st = std::sqrt(t), zb = (b - v * t) / st, za = (b - A - v * t) / st;
   double out = (v * (pnorm_std(zb) - pnorm_std(za)) +
                 (dnorm_std(za) - dnorm_std(zb)) / st) / A;
-  return out > 0.0 ? out : 0.0;
+  return out < 0.0 ? 0.0 : out;
 }
 
 static double surv_start(double t, double A, double b, double v,

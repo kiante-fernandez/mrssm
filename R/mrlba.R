@@ -110,6 +110,9 @@ lba_dots <- function(dots, distribution) {
   if (is.null(names(dots)) || any(names(dots) == "")) {
     stop("... arguments need to be named.", call. = FALSE)
   }
+  if (distribution == "gamma" && all(c("rate_v", "scale_v") %in% names(dots))) {
+    stop("rate_v and scale_v cannot both be given.", call. = FALSE)
+  }
   if (distribution == "gamma" && "scale_v" %in% names(dots)) {
     dots$rate_v <- rapply(list(dots$scale_v), function(x) 1 / x,
                           how = "replace")[[1]]
@@ -124,7 +127,8 @@ lba_dots <- function(dots, distribution) {
          "distribution = \"", distribution, "\"", call. = FALSE)
   }
   # rtdists ignores other arguments in ...; here that would hide a mistake
-  unused <- setdiff(names(dots), c(need, "scale_v"))
+  unused <- setdiff(names(dots),
+                    c(need, if (distribution == "gamma") "scale_v"))
   if (length(unused) > 0) {
     stop("unused argument", if (length(unused) > 1) "s", ": ",
          paste(unused, collapse = ", "), call. = FALSE)

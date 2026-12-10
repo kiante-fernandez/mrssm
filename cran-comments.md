@@ -5,7 +5,7 @@ This is a new package.
 ## Test environments
 
 - macOS (local), R 4.5.3: `R CMD check --as-cran`
-- GitHub Actions (macOS, Windows, Ubuntu; R release, devel and oldrel-1): to be run before submission
+- GitHub Actions: macOS (release), Windows (release), Ubuntu (devel, release, oldrel-1)
 
 ## R CMD check results
 

@@ -594,8 +594,13 @@ NULL
 
 # Do the drift rates change between selections?
 changing <- function(v, gamma, drift_fun) {
-  !is.null(drift_fun) || is_ad(gamma) || any(gamma != 0) ||
-    (is.list(v) && any(vapply(v, is.matrix, NA)))
+  if (!is.numeric(gamma) || anyNA(value_of(gamma))) {
+    stop("gamma needs to be one value, or one value per selection.",
+         call. = FALSE)
+  }
+  # more than one gamma goes where its length is checked
+  !is.null(drift_fun) || is_ad(gamma) || length(gamma) > 1 ||
+    any(gamma != 0) || (is.list(v) && any(vapply(v, is.matrix, NA)))
 }
 
 #' @rdname MRRDM
