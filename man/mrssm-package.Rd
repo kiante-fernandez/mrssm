@@ -26,6 +26,7 @@ selections. Manuscript.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://kiante-fernandez.github.io/mrssm/}
   \item \url{https://github.com/kiante-fernandez/mrssm}
   \item Report bugs at \url{https://github.com/kiante-fernandez/mrssm/issues}
 }

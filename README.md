@@ -38,7 +38,6 @@ set.seed(1)
 # 3 of 4 accumulators are selected in each trial
 v <- c(2.4, 1.6, 1.2, 0.8)
 rt1 <- rMRRDM(500, k = 3, A = 0.5, b = 1, t0 = 0.5, v = v)
-#> Results based on 4 accumulators/drift rates.
 head(rt1, 3)
 #>        rt_1      rt_2      rt_3 response_1 response_2 response_3
 #> 1 0.6986267 0.7459425 1.2786454          4          3          1
@@ -47,9 +46,28 @@ head(rt1, 3)
 
 # log-likelihood of the data at the generating parameters
 sum(log(dMRRDM(rt1, A = 0.5, b = 1, t0 = 0.5, v = v)))
-#> Results based on 4 accumulators/drift rates.
 #> [1] -270.1257
 ```
+
+The response times of the first, second and third selection:
+
+``` r
+colors <- c("#E64B35", "#00A087", "#3C5488")
+curves <- lapply(rt1[1:3], density, from = 0.5, to = 2.5)
+par(mar = c(4, 4, 1, 1), las = 1, bty = "n")
+top <- max(sapply(curves, function(d) max(d$y)))
+plot(NULL, xlim = c(0.5, 2.5), ylim = c(0, top), xlab = "Response time (s)",
+     ylab = "Density")
+for (i in 1:3) {
+  x <- curves[[i]]$x
+  polygon(c(x[1], x, x[length(x)]), c(0, curves[[i]]$y, 0),
+          col = adjustcolor(colors[i], 0.3), border = colors[i], lwd = 2)
+}
+legend("topright", paste("selection", 1:3), fill = adjustcolor(colors, 0.6),
+       border = colors, bty = "n")
+```
+
+<img src="man/figures/README-rt-by-selection-1.png" alt="Distributions of the response times of the first, second and third selection: each later selection is slower and more spread out."  />
 
 ## Models of your own
 
@@ -71,9 +89,7 @@ normalize <- function(v, i, racing, response, rt) {
   3 * v / (0.5 + rowSums(v * racing))
 }
 rt2 <- rMRRDM(500, k = 2, A = 0, b = 1, t0 = 0.3, v = v, drift_fun = normalize)
-#> Results based on 4 accumulators/drift rates.
 sum(log(dMRRDM(rt2, A = 0, b = 1, t0 = 0.3, v = v, drift_fun = normalize)))
-#> Results based on 4 accumulators/drift rates.
 #> [1] -1007.214
 ```
 

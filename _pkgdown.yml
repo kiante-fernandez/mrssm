@@ -1,0 +1,37 @@
+url: https://kiante-fernandez.github.io/mrssm/
+
+template:
+  bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#3C5488"
+    link-color: "#3C5488"
+
+home:
+  title: "mrssm: Multi-Response Sequential Sampling Models"
+  description: >
+    Density and random generation functions for race models in which
+    several alternatives are selected in order, each with a response time.
+
+navbar:
+  structure:
+    left: [intro, reference, news]
+    right: [search, github, lightswitch]
+
+reference:
+- title: Multi-response race models
+  desc: >
+    Density (`d`) and random generation (`r`) functions for the
+    multi-response racing diffusion model and the multi-response linear
+    ballistic accumulator. Their arguments are those of the `rtdists`
+    functions for the same model, plus the number of selections `k`.
+  contents:
+  - MRRDM
+  - MRLBA
+- title: Models of your own
+  desc: >
+    The density of a multi-response race for an accumulator of your own,
+    given the density and the distribution function of its finishing time.
+    A drift rate rule of your own is the `drift_fun` argument of `dMRRDM()`.
+  contents:
+  - dMRrace

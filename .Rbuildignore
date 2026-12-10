@@ -7,3 +7,6 @@
 ^cran-comments\.md$
 ^\.github$
 ^\.Rprofile$
+^_pkgdown\.yml$
+^pkgdown$
+^docs$
