@@ -435,9 +435,10 @@
 #'   \Phi\left( \frac{x - 2b + \mu t + A}{\sigma \sqrt{t}} \right) -
 #'   \Phi\left( \frac{x - 2b + \mu t}{\sigma \sqrt{t}} \right)
 #'   \right\} \right].}
-#' \eqn{\bar{S}_j(t)} is computed by Gauss-Legendre quadrature with 100
-#' nodes, because its closed form divides by the drift rate and is inaccurate
-#' for a drift rate near 0.
+#' \eqn{\bar{S}_j(t)} has a closed form as well, which divides by the drift
+#' rate and is inaccurate when \eqn{\mu A} is near 0. There, in Equation 15,
+#' and under automatic differentiation, it is computed by Gauss-Legendre
+#' quadrature with 100 nodes.
 #'
 #' *Variability of the non-decision time.* With `st0` > 0 the non-decision
 #' time of a trial is uniform in \eqn{[t_0, t_0 + \mathrm{st}_0]}, and the

@@ -83,8 +83,9 @@ wald_pdf_start <- function(t, A, b, v) {
   ifelse(flat, at_zero, pmax(out, 0))
 }
 
-# In closed form, but numerically under AD and where v A is near 0, where
-# the closed form cancels.
+# In closed form, but numerically under AD, where v A is near 0 (the closed
+# form cancels) and where the closed form is not finite (an NA or infinite
+# drift rate).
 wald_surv_start <- function(t, A, b, v) {
   if (all(no_interval(A))) {
     return(wald_surv_from(t, 0, b, v))
@@ -108,8 +109,8 @@ wald_surv_start <- function(t, A, b, v) {
       pnorm((d - v * t) / st)
   }
   out <- (ramp(b) - ramp(b - A) - (image(b) - image(b - A)) / (2 * v)) / A
-  near0 <- abs(v * A) < 1e-3
-  out[near0] <- surv_average(t[near0], A[near0], b[near0], v[near0])
+  todo <- which(!is.finite(out) | abs(v * A) < 1e-3)
+  out[todo] <- surv_average(t[todo], A[todo], b[todo], v[todo])
   out
 }
 

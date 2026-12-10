@@ -252,4 +252,9 @@ test_that("the C++ recursion equals the one in R", {
   expect_true(is.nan(diffusion_trial(c(0.4, 0.3), 1:2,
                                      list(c(1, 1, -Inf), c(1, 1, 1)),
                                      c(0, 0, 0), c(1, 1, 1))))
+  expect_true(is.nan(diffusion_trials(
+    cbind(0.4, 0.7, 0.7), matrix(1:2, 1), 2L, FALSE, c(1, 1, -Inf, 1, 1, 1),
+    matrix(0, 1, 3), matrix(1, 1, 3), QUAD_REACH, QUAD_PER_SD, QUAD_NODES,
+    START_NODES, legendre
+  )))
 })

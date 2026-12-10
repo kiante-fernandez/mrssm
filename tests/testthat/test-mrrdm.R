@@ -98,3 +98,14 @@ test_that("a negative drift rate finishes with probability exp(2vb)", {
   }
   expect_equal(d(0), d(c(0, 0)))
 })
+
+test_that("an NA or -Inf drift rate with a start interval does not stop", {
+  d <- function(v) {
+    # trial 1 selects accumulators 1 to 3
+    dMRRDM(rt[1, , drop = FALSE], response[1, , drop = FALSE], A = 0.5,
+           b = 1, t0 = 0.2, v = v, silent = TRUE)
+  }
+  expect_true(is.na(d(c(1.5, 1, 0.8, NA))))
+  # an accumulator at -Inf never finishes: the race without it
+  expect_equal(d(c(1.5, 1, 0.8, -Inf)), d(c(1.5, 1, 0.8)))
+})
