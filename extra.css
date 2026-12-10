@@ -1,0 +1,13 @@
+h2 {
+  margin-top: 2rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.template-home .page-header img.logo,
+.template-home img[alt*="logo"] {
+  max-height: 139px;
+}
