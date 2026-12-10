@@ -199,7 +199,10 @@ diffusion_trial <- function(gap, response, drift, A, b) {
                 j)
       width <- hi[j] - lo[j]
       n <- ceiling(value_of(QUAD_PER_SD * width / sqrt(min(t, gap[i + 1]))))
-      q <- legendre(min(max(n, QUAD_NODES[1]), QUAD_NODES[2]))
+      # as in C++: a width that is not finite gives NaN, not an error
+      n <- if (is.finite(n)) min(max(n, QUAD_NODES[1]), QUAD_NODES[2]) else
+        QUAD_NODES[1]
+      q <- legendre(n)
       x <- lo[j] + width * q$nodes
       moved <- if (i == 1) {
         position_start(x, t, A[j], b[j], v[j])

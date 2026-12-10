@@ -174,10 +174,12 @@ rMRLBA <- function(n, k, A, b, t0, ..., st0 = 0, reset = NULL,
       norm = if (isFALSE(args.dist$posdrift)) {
         stats::rnorm(len, pars$mean_v, pars$sd_v)
       } else {
-        # truncated at 0, drawn through the upper tail
-        above <- stats::pnorm(0, pars$mean_v, pars$sd_v, lower.tail = FALSE)
-        stats::qnorm(stats::runif(len) * above, pars$mean_v, pars$sd_v,
-                     lower.tail = FALSE)
+        # truncated at 0, drawn through the upper tail, in logs: the share
+        # above 0 underflows for a mean far below 0
+        above <- stats::pnorm(0, pars$mean_v, pars$sd_v, lower.tail = FALSE,
+                              log.p = TRUE)
+        stats::qnorm(log(stats::runif(len)) + above, pars$mean_v, pars$sd_v,
+                     lower.tail = FALSE, log.p = TRUE)
       },
       gamma = stats::rgamma(len, shape = pars$shape_v, rate = pars$rate_v),
       frechet = pars$scale_v * (-log(stats::runif(len)))^(-1 / pars$shape_v),

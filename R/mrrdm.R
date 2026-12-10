@@ -128,7 +128,9 @@
 #'   nothing; another value (for example the mean start point `A / 2`, or a
 #'   value close to `b`) lets the later selections start from there. The first
 #'   selection is not affected. The density has a closed form, also when the
-#'   drift rates change between selections.}
+#'   drift rates change between selections. A selection at the same RT as the
+#'   one before it is a race that ends the moment it starts, which has
+#'   density 0.}
 #'
 #'   \subsection{Trials that stop before all selections are made}{
 #'   A trial can have fewer selections than `rt` has columns; the selections

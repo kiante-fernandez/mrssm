@@ -437,7 +437,8 @@ check_st0 <- function(st0) {
 }
 
 check_k <- function(k, n_v) {
-  if (length(k) != 1 || k < 1 || k > n_v || k != round(k)) {
+  if (!is.numeric(k) || length(k) != 1 || is.na(k) || k < 1 || k > n_v ||
+        k != round(k)) {
     stop("k needs to be a single number from 1 to the number of ",
          "accumulators.", call. = FALSE)
   }

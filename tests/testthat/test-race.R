@@ -310,6 +310,7 @@ test_that("arguments that would be read wrongly or give NaN are errors", {
   expect_error(r(k = 2, st0 = -1), "st0 needs to be")
   expect_error(r(k = 2, gamma = 0.2, st0 = -1), "st0 needs to be")
   expect_error(r(k = 1.5), "k needs to be")
+  expect_error(r(k = NA), "k needs to be")
   # the scale of the gamma is not taken for another distribution, nor
   # together with its rate
   lba <- function(...) {

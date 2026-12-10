@@ -79,3 +79,12 @@ test_that("the drift rate parameters are checked as in rtdists", {
   expect_error(dMRLBA(0.5, 1, A = 0.5, b = 1, t0 = 0.2, mean_v = c(1, 1),
                       sd_v = 1, gamma = 0.5), "unused argument: gamma")
 })
+
+test_that("a truncated drift rate far below 0 is drawn above 0", {
+  set.seed(1)
+  # the share of the normal above 0 underflows for a mean of -50
+  sim <- rMRLBA(200, k = 2, A = 0.5, b = 1, t0 = 0.2, mean_v = c(1, -50),
+                sd_v = 1, silent = TRUE)
+  expect_true(all(sim$response_1 == 1))
+  expect_true(all(sim$rt_2 > 1, na.rm = TRUE))
+})
