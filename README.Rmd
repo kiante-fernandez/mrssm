@@ -28,8 +28,6 @@ knitr::opts_chunk$set(
 devtools::install_github("kiante-fernandez/mrssm")
 ```
 
-The package has compiled code, so installing it from GitHub needs a C++ compiler (Rtools on Windows, the Xcode command line tools on macOS).
-
 ## Usage
 
 The `r` functions simulate trials and the `d` functions give their density. The arguments are those of the `rtdists` functions for the same model (`dRDM()`, `dLBA()`), plus the number of selections `k`. With one selection per trial and drift rates of 0 or above, the functions give the same values as `rtdists`.
@@ -84,7 +82,7 @@ sum(log(dMRRDM(rt2, A = 0, b = 1, t0 = 0.3, v = v, drift_fun = normalize)))
 
 ## Fitting
 
-The package does not fit models. A `d` function gives the likelihood of the data, which any optimizer or sampler that takes an R function can use. Two examples with `nlminb()`, each fitted to data simulated from the model.
+The package does not really fit models. But you can use it for fitting. A `d` function gives the likelihood of the data, which any optimizer or sampler that takes an R function can use. Two examples with `nlminb()`, each fitted to data simulated from the model.
 
 Choosing 2 of 4 items: the drift rate of an item is its value times a scaler, and the items that are still racing compete (`gamma`).
 
@@ -134,7 +132,7 @@ round(rbind(true = c(1.5, 0.5, 0.4, 1), estimate = fit$par), 2)
 
 For an accumulator that the package does not have (a drift rate that varies between recalls, for example), see `?dMRrace`.
 
-`vignette("mrssm")` goes through both examples in more detail: the model, the fit, and a check of the fit.
+`vignette("mrssm")` goes through both examples in more detail.
 
 ## Reference
 
