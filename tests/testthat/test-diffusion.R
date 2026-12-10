@@ -242,7 +242,7 @@ test_that("the C++ recursion equals the one in R", {
     }, 0)
     in_cpp <- diffusion_trials(time, response, made, censored,
                                as.vector(drift), A, b, QUAD_REACH,
-                               QUAD_PER_SD, QUAD_NODES, START_NODES)
+                               QUAD_PER_SD, QUAD_NODES, START_NODES, legendre)
     use <- made + censored > 0
     expect_true(sum(use) > 50 && all(in_r[use] > 0))
     expect_equal(in_cpp[use], in_r[use], tolerance = 1e-10)

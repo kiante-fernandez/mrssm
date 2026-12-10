@@ -271,7 +271,7 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
         rt - pars$t0[i, 1], response[i, , drop = FALSE], data$made[i],
         data$censored[i], unlist(lapply(drift, function(x) x[i, ])),
         pars$A[i, , drop = FALSE], pars$b[i, , drop = FALSE], QUAD_REACH,
-        QUAD_PER_SD, QUAD_NODES, START_NODES
+        QUAD_PER_SD, QUAD_NODES, START_NODES, legendre
       ))
     }
     combine(lapply(seq_along(i), function(row) {

@@ -11,8 +11,8 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // diffusion_trials
-NumericVector diffusion_trials(NumericMatrix time, IntegerMatrix response, IntegerVector made, LogicalVector censored, NumericVector drift, NumericMatrix A, NumericMatrix b, double reach, double per_sd, IntegerVector node_limits, int start_nodes);
-RcppExport SEXP _mrssm_diffusion_trials(SEXP timeSEXP, SEXP responseSEXP, SEXP madeSEXP, SEXP censoredSEXP, SEXP driftSEXP, SEXP ASEXP, SEXP bSEXP, SEXP reachSEXP, SEXP per_sdSEXP, SEXP node_limitsSEXP, SEXP start_nodesSEXP) {
+NumericVector diffusion_trials(NumericMatrix time, IntegerMatrix response, IntegerVector made, LogicalVector censored, NumericVector drift, NumericMatrix A, NumericMatrix b, double reach, double per_sd, IntegerVector node_limits, int start_nodes, Function rules);
+RcppExport SEXP _mrssm_diffusion_trials(SEXP timeSEXP, SEXP responseSEXP, SEXP madeSEXP, SEXP censoredSEXP, SEXP driftSEXP, SEXP ASEXP, SEXP bSEXP, SEXP reachSEXP, SEXP per_sdSEXP, SEXP node_limitsSEXP, SEXP start_nodesSEXP, SEXP rulesSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -27,13 +27,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type per_sd(per_sdSEXP);
     Rcpp::traits::input_parameter< IntegerVector >::type node_limits(node_limitsSEXP);
     Rcpp::traits::input_parameter< int >::type start_nodes(start_nodesSEXP);
-    rcpp_result_gen = Rcpp::wrap(diffusion_trials(time, response, made, censored, drift, A, b, reach, per_sd, node_limits, start_nodes));
+    Rcpp::traits::input_parameter< Function >::type rules(rulesSEXP);
+    rcpp_result_gen = Rcpp::wrap(diffusion_trials(time, response, made, censored, drift, A, b, reach, per_sd, node_limits, start_nodes, rules));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_mrssm_diffusion_trials", (DL_FUNC) &_mrssm_diffusion_trials, 11},
+    {"_mrssm_diffusion_trials", (DL_FUNC) &_mrssm_diffusion_trials, 12},
     {NULL, NULL, 0}
 };
 

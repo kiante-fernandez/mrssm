@@ -36,38 +36,20 @@ static inline double position(double x, double t, double x0, double b,
     std::sqrt(2.0 * M_PI * t);
 }
 
-// Gauss-Legendre nodes and weights on [0, 1], kept for each n.
+// Gauss-Legendre nodes and weights on [0, 1]: taken from legendre() in R
+// the first time a number of nodes is asked for, and kept.
 struct Rule {
   std::vector<double> nodes, weights;
 };
 
-static const Rule& legendre(int n) {
+static const Rule& legendre(int n, Function in_r) {
   static std::map<int, Rule> rules;
   std::map<int, Rule>::iterator found = rules.find(n);
   if (found != rules.end()) return found->second;
+  List from_r = in_r(n);
   Rule rule;
-  rule.nodes.resize(n);
-  rule.weights.resize(n);
-  for (int i = 0; i < (n + 1) / 2; ++i) {
-    // Newton's method on the Legendre polynomial of degree n
-    double z = std::cos(M_PI * (i + 0.75) / (n + 0.5)), slope = 1.0;
-    for (int iteration = 0; iteration < 100; ++iteration) {
-      double p1 = 1.0, p2 = 0.0;
-      for (int j = 1; j <= n; ++j) {
-        double p3 = p2;
-        p2 = p1;
-        p1 = ((2.0 * j - 1.0) * z * p2 - (j - 1.0) * p3) / j;
-      }
-      slope = n * (z * p1 - p2) / (z * z - 1.0);
-      double step = p1 / slope;
-      z -= step;
-      if (std::fabs(step) < 1e-15) break;
-    }
-    double weight = 1.0 / ((1.0 - z * z) * slope * slope);
-    rule.nodes[i] = (1.0 - z) / 2.0;
-    rule.nodes[n - 1 - i] = (1.0 + z) / 2.0;
-    rule.weights[i] = rule.weights[n - 1 - i] = weight;
-  }
+  rule.nodes = as<std::vector<double> >(from_r["nodes"]);
+  rule.weights = as<std::vector<double> >(from_r["weights"]);
   return rules[n] = rule;
 }
 
@@ -115,9 +97,10 @@ NumericVector diffusion_trials(NumericMatrix time, IntegerMatrix response,
                                IntegerVector made, LogicalVector censored,
                                NumericVector drift, NumericMatrix A,
                                NumericMatrix b, double reach, double per_sd,
-                               IntegerVector node_limits, int start_nodes) {
+                               IntegerVector node_limits, int start_nodes,
+                               Function rules) {
   int n = time.nrow(), k = time.ncol() - 1, n_v = b.ncol();
-  const Rule& start_rule = legendre(start_nodes);
+  const Rule& start_rule = legendre(start_nodes, rules);
   NumericVector out(n);
   // evidence of each racing accumulator: an interval, nodes x and weights p
   std::vector<std::vector<double> > x(n_v), p(n_v);
@@ -187,7 +170,7 @@ NumericVector diffusion_trials(NumericMatrix time, IntegerMatrix response,
         } else if (wanted > node_limits[0]) {
           count = (int) wanted;
         }
-        const Rule& rule = legendre(count);
+        const Rule& rule = legendre(count, rules);
         new_x.resize(count);
         new_p.resize(count);
         for (int q = 0; q < count; ++q) {
