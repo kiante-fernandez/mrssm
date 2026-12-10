@@ -74,9 +74,14 @@
 #'   trial is then the product of the finishing-time densities of the selected
 #'   accumulators at their RTs and of the probabilities that the other
 #'   accumulators have not finished by the last RT. With one selection per
-#'   trial the functions give the same values as [rtdists::dRDM()] and
-#'   [rtdists::rRDM()]. As there, an accumulator with a negative drift rate
-#'   never finishes.}
+#'   trial and drift rates of 0 or above, the functions give the same values
+#'   as [rtdists::dRDM()] and [rtdists::rRDM()].
+#'
+#'   A drift rate can be negative, here and in all that follows. Such an
+#'   accumulator moves away from its threshold on average, but its noise can
+#'   still carry it there: as a diffusion with no lower boundary, it finishes
+#'   with probability \eqn{\exp(2 v (b - x_0) / s^2)}, where \eqn{x_0} is
+#'   its start, and otherwise never.}
 #'
 #'   \subsection{Drift rates that change between selections}{
 #'   The drift rates can change after each selection in two ways.
@@ -166,9 +171,6 @@
 #'   * Each quadrature grid keeps the number of nodes chosen at those values.
 #'     The grid itself still follows the parameters, so this changes the
 #'     numerical accuracy only.
-#'   * The accumulators are diffusions also when the drift rates do not
-#'     change, so an accumulator with a negative drift rate can finish.
-#'     (Without AD it never does then, as in \pkg{rtdists}.)
 #'   * With `st0`, the average over the non-decision time is taken by a
 #'     Gauss-Legendre rule with 30 nodes in place of [stats::integrate()],
 #'     over the non-decision times at which the first RT of the trial is
@@ -411,9 +413,9 @@
 #' *Start point variability.* With `A` > 0 the evidence of an accumulator at
 #' the start of the trial is uniform in \eqn{[0, A]} instead of 0. When the
 #' drift rates do not change, \eqn{f_j} and \eqn{F_j} in Equation 8 are the
-#' density and the distribution function of the Wald with a uniform start
-#' (Tillman et al., 2020), computed by [rtdists::dwald()] and
-#' [rtdists::pwald()]. When they change, only the first selection is
+#' density and the distribution function of the first passage from a
+#' uniform start (Tillman et al., 2020), averaged over the start as below.
+#' When they change, only the first selection is
 #' affected: \eqn{f_j}, \eqn{S_j} and \eqn{g_j} from the start 0, in Equations
 #' 10, 12 and 13, are replaced by their averages over the start,
 #' \deqn{\bar{f}_j(t) = \frac{1}{A} \int_0^A f_j(t \mid x_0, \mu) \, dx_0,
@@ -475,8 +477,7 @@
 #' reaches \eqn{b} after an inverse Gaussian time with the mean
 #' \eqn{(b - x) / |\mu|} and the shape \eqn{(b - x)^2 / \sigma^2}. An
 #' accumulator with \eqn{\mu < 0} reaches \eqn{b} at all only with
-#' probability \eqn{\exp(2 \mu (b - x) / \sigma^2)} when the drift rates
-#' change, and never when they do not (as in \pkg{rtdists}). When the drift
+#' probability \eqn{\exp(2 \mu (b - x) / \sigma^2)}. When the drift
 #' rates change, the evidence \eqn{x'} of an accumulator that is still racing
 #' after a selection of duration \eqn{\Delta} is drawn from the normal
 #' distribution with the mean \eqn{x + \mu \Delta} and the variance
@@ -616,14 +617,10 @@ dMRRDM <- function(rt, response, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
                           reset = reset, deadline = deadline,
                           silent = silent))
   }
-  pars <- list(A = A, b = b, t0 = t0, v = v, s = s)
-  # rtdists cannot be taped; under AD the accumulators are those of the
-  # changing-drift case, where a negative drift rate can finish
-  ad <- any_ad(pars, st0, reset)
-  mr_race(rt, response, pars = pars, drift = "v",
-          pdf = if (ad) with_s(diffusion_pdf) else rtdists::dwald,
-          cdf = if (ad) with_s(diffusion_cdf) else rtdists::pwald,
-          st0 = st0, reset = reset, deadline = deadline, silent = silent)
+  mr_race(rt, response, pars = list(A = A, b = b, t0 = t0, v = v, s = s),
+          drift = "v", pdf = with_s(diffusion_pdf),
+          cdf = with_s(diffusion_cdf), st0 = st0, reset = reset,
+          deadline = deadline, silent = silent)
 }
 
 #' @rdname MRRDM
@@ -644,8 +641,8 @@ rMRRDM <- function(n, k, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
     finish <- statmod::rinvgauss(length(distance),
                                  mean = distance / abs(drift),
                                  shape = distance^2)
-    # as in rtdists, a negative drift rate never finishes
-    finish[drift < 0] <- Inf
+    # a negative drift rate reaches the threshold with probability exp(2vd)
+    finish[stats::runif(length(finish)) > exp(2 * drift * distance)] <- Inf
     matrix(finish, n)
   }
   race_sim(n, k, pars, draw, st0, reset)

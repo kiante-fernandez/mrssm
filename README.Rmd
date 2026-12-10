@@ -32,7 +32,7 @@ The package has compiled code, so installing it from GitHub needs a C++ compiler
 
 ## Usage
 
-The `r` functions simulate trials and the `d` functions give their density. The arguments are those of the `rtdists` functions for the same model (`dRDM()`, `dLBA()`), plus the number of selections `k`. With one selection per trial the functions give the same values as `rtdists`.
+The `r` functions simulate trials and the `d` functions give their density. The arguments are those of the `rtdists` functions for the same model (`dRDM()`, `dLBA()`), plus the number of selections `k`. With one selection per trial and drift rates of 0 or above, the functions give the same values as `rtdists`.
 
 ```{r example}
 library(mrssm)

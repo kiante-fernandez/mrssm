@@ -177,6 +177,15 @@ test_that("what cannot be differentiated is reported", {
   }, 0.1), "dMRLBA cannot be differentiated")
 })
 
+test_that("a tape and a plain call treat a negative drift rate alike", {
+  rt2 <- rbind(c(0.62, 0.95), c(0.71, 0.88))
+  response2 <- rbind(c(1, 2), c(2, 1))
+  expect_taped(function(p) {
+    sum(log(dMRRDM(rt2, response2, A = 0, b = 1, t0 = 0.2,
+                   v = c(p, 1, -0.5), silent = TRUE)))
+  }, 1.5)
+})
+
 test_that("a tape gives the plain values where it gave NaN", {
   # little noise: 2 v b / s^2 is far above what exp() can hold
   set.seed(2)

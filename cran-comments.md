@@ -16,4 +16,4 @@ This is a new package.
 ## Notes
 
 - The tests of the gradients need the suggested package RTMB and are skipped without it.
-- `rtdists` (>= 0.12-0) is needed for its racing diffusion functions.
+- `rtdists` (>= 0.12-0) is needed for its LBA functions.

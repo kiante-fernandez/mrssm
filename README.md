@@ -29,7 +29,8 @@ compiler (Rtools on Windows, the Xcode command line tools on macOS).
 The `r` functions simulate trials and the `d` functions give their
 density. The arguments are those of the `rtdists` functions for the same
 model (`dRDM()`, `dLBA()`), plus the number of selections `k`. With one
-selection per trial the functions give the same values as `rtdists`.
+selection per trial and drift rates of 0 or above, the functions give
+the same values as `rtdists`.
 
 ``` r
 library(mrssm)
@@ -90,7 +91,7 @@ normalize <- function(v, i, racing, response, rt) {
 }
 rt2 <- rMRRDM(500, k = 2, A = 0, b = 1, t0 = 0.3, v = v, drift_fun = normalize)
 sum(log(dMRRDM(rt2, A = 0, b = 1, t0 = 0.3, v = v, drift_fun = normalize)))
-#> [1] -1007.214
+#> [1] -975.7101
 ```
 
 ## Fitting
@@ -120,7 +121,7 @@ fit <- nlminb(c(scale = 2, gamma = 0.2, b = 1, t0 = 0.1), nll,
 round(rbind(true = c(3, 0.5, 1.5, 0.3), estimate = fit$par), 2)
 #>          scale gamma    b   t0
 #> true      3.00  0.50 1.50 0.30
-#> estimate  3.09  0.54 1.43 0.33
+#> estimate  3.05  0.55 1.36 0.33
 ```
 
 A simple model of free recall of five words: each recall is a new race
@@ -153,7 +154,7 @@ fit <- nlminb(c(b = 1, t0 = 0.2, v = 1, boost = 0), nll,
 round(rbind(true = c(1.5, 0.5, 0.4, 1), estimate = fit$par), 2)
 #>             b   t0    v boost
 #> true     1.50 0.50 0.40  1.00
-#> estimate 1.52 0.48 0.43  0.93
+#> estimate 1.47 0.52 0.35  1.05
 ```
 
 For an accumulator that the package does not have (a drift rate that

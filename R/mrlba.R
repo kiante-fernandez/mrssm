@@ -148,12 +148,15 @@ dMRLBA <- function(rt, response, A, b, t0, ..., st0 = 0, reset = NULL,
     stop("dMRLBA cannot be differentiated: the LBA functions of rtdists ",
          "do not take the AD type of RTMB.", call. = FALSE)
   }
-  single <- function(prefix) {
-    f <- getExportedValue("rtdists", paste0(prefix, "lba_", distribution))
-    function(...) do.call(f, c(list(...), args.dist))
-  }
+  single <- function(f) function(...) do.call(f, c(list(...), args.dist))
+  lba <- switch(distribution,
+    norm = list(rtdists::dlba_norm, rtdists::plba_norm),
+    gamma = list(rtdists::dlba_gamma, rtdists::plba_gamma),
+    frechet = list(rtdists::dlba_frechet, rtdists::plba_frechet),
+    lnorm = list(rtdists::dlba_lnorm, rtdists::plba_lnorm)
+  )
   mr_race(rt, response, pars = c(list(A = A, b = b, t0 = t0), dots),
-          drift = names(dots), pdf = single("d"), cdf = single("p"),
+          drift = names(dots), pdf = single(lba[[1]]), cdf = single(lba[[2]]),
           st0 = st0, reset = reset, deadline = deadline, silent = silent)
 }
 

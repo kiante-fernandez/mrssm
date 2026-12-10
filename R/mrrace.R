@@ -66,7 +66,8 @@
 #'   accumulators are diffusions, and it simulates as well.
 #'
 #' @examples
-#' ## the MR-RDM is this race with the accumulator of rtdists
+#' ## with positive drift rates, the MR-RDM is this race with the accumulator
+#' ## of rtdists
 #' rt1 <- rMRRDM(100, k = 2, A = 0.5, b = 1, t0 = 0.3, v = c(2.4, 1.6, 1.2))
 #' all.equal(
 #'   dMRrace(rt1, pdf = rtdists::dwald, cdf = rtdists::pwald, A = 0.5, b = 1,
