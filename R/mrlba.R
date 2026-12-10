@@ -126,7 +126,6 @@ lba_dots <- function(dots, distribution) {
     stop(paste(need, collapse = " and "), " need to be passed for ",
          "distribution = \"", distribution, "\"", call. = FALSE)
   }
-  # rtdists ignores other arguments in ...; here that would hide a mistake
   unused <- setdiff(names(dots),
                     c(need, if (distribution == "gamma") "scale_v"))
   if (length(unused) > 0) {
@@ -170,15 +169,13 @@ rMRLBA <- function(n, k, A, b, t0, ..., st0 = 0, reset = NULL,
   pars <- race_pars(c(list(A = A, b = b, t0 = t0), dots),
                     drift = names(dots), nn = n, silent = silent)
   len <- length(pars$A)
-  # start uniform in [0, A] (or at start), rising at a new drift rate
   draw <- function(start = stats::runif(len, 0, pars$A)) {
     drift <- switch(
       distribution,
       norm = if (isFALSE(args.dist$posdrift)) {
         stats::rnorm(len, pars$mean_v, pars$sd_v)
       } else {
-        # truncated at 0, drawn through the upper tail, in logs: the share
-        # above 0 underflows for a mean far below 0
+        # truncated at 0, in logs: the share above 0 can underflow
         above <- stats::pnorm(0, pars$mean_v, pars$sd_v, lower.tail = FALSE,
                               log.p = TRUE)
         stats::qnorm(log(stats::runif(len)) + above, pars$mean_v, pars$sd_v,
@@ -188,7 +185,7 @@ rMRLBA <- function(n, k, A, b, t0, ..., st0 = 0, reset = NULL,
       frechet = pars$scale_v * (-log(stats::runif(len)))^(-1 / pars$shape_v),
       lnorm = stats::rlnorm(len, pars$meanlog_v, pars$sdlog_v)
     )
-    # as in rtdists, a drift rate that is not positive never finishes
+    # a drift rate of 0 or below never finishes
     matrix((pars$b - start) / pmax(drift, 0), n)
   }
   race_sim(n, k, pars, draw, st0, reset)

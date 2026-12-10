@@ -118,8 +118,7 @@ test_that("a tape stays accurate away from where it was recorded", {
 })
 
 test_that("RTMB differentiates through st0, averaged by a fixed rule", {
-  # without AD the average is taken by integrate(), so the values agree to
-  # its accuracy; the gradient is checked on the tape itself
+  # values to the accuracy of integrate(); gradients on the tape itself
   expect_averaged <- function(f, p) {
     obj <- tape(f, p)
     expect_equal(obj$fn(p), f(p), tolerance = 1e-6)

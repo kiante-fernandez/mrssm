@@ -1,12 +1,8 @@
-# Race level shared by all accumulator families. Parameters are given as in
-# rtdists; nn is the number of trials, n_v the number of accumulators.
+# The race, for any accumulator. nn: trials, n_v: accumulators.
 
-# The AD type of RTMB. A tape cannot compare parameters, so a comparison is
-# made on their values when the tape is recorded (value_of). That is used
-# only where the choice is a check of the arguments or changes nothing but
-# the numerical accuracy.
+# A tape cannot compare parameters: value_of() is used only for argument
+# checks and for choices that change only the numerical accuracy.
 is_ad <- function(x) {
-  # an AD value is stored as a complex number: the quick test first
   is.complex(x) && inherits(x, "advector")
 }
 
@@ -18,7 +14,7 @@ value_of <- function(x) {
   if (!is_ad(x)) {
     return(x)
   }
-  # RTMB does not export this; its tests here run on RTMB 1.9 and 2.0
+  # not exported by RTMB
   read <- get0("getValues", asNamespace("RTMB"), inherits = FALSE)
   if (is.null(read)) {
     stop("this version of RTMB is not supported: it has no getValues().",
@@ -43,8 +39,7 @@ dnorm <- function(x, mean = 0, sd = 1) {
   }
 }
 
-# A list of single values as a vector; c() loses the AD type if the first
-# value is a plain number.
+# These keep the AD type, which c(), min(), [<- and apply() can lose.
 combine <- function(x) {
   if (any_ad(x)) {
     x <- lapply(x, RTMB::advector)
@@ -52,12 +47,10 @@ combine <- function(x) {
   do.call(c, x)
 }
 
-# min() of two values; with a plain number first it does not take an AD one.
 lower_of <- function(x, y) {
   min(combine(list(x, y)))
 }
 
-# x[...] <- value; assigning an AD value into plain numbers loses its type.
 put <- function(x, value, ...) {
   if (is_ad(value) && !is_ad(x)) {
     x <- RTMB::advector(x)
@@ -66,13 +59,11 @@ put <- function(x, value, ...) {
   x
 }
 
-# Product over the columns of a matrix; apply() loses the AD type.
 row_prod <- function(x) {
   Reduce(`*`, lapply(seq_len(ncol(x)), function(j) x[, j]))
 }
 
-# rt and response as trials x selections matrices. end is when a trial
-# stopped: its deadline if that cut it short (censored), else its last RT.
+# end: the deadline of a censored trial, else its last RT.
 trials <- function(rt, response, deadline = NA) {
   if (is.data.frame(rt)) {
     response <- rt[grep("^response(_[0-9]+)?$", names(rt))]
@@ -113,9 +104,7 @@ trials <- function(rt, response, deadline = NA) {
        end = ifelse(censored, deadline, last))
 }
 
-# One parameter as a trials x accumulators matrix. A parameter given like
-# a drift rate is, with k, a list of such matrices, one per selection, if an
-# accumulator has a matrix.
+# A trials x accumulators matrix, or with k one per selection.
 par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
   if (!is.list(arg)) {
     if (dots && !is.null(dim(arg))) {
@@ -144,7 +133,6 @@ par_matrix <- function(arg, varname, dots, nn, n_v, k = NULL) {
 }
 
 selection_list <- function(arg, varname, nn, k) {
-  # each accumulator's values for a selection
   column <- lapply(seq_along(arg), function(i) {
     x <- arg[[i]]
     if (!is.matrix(x)) {
@@ -174,7 +162,7 @@ race_pars <- function(pars, drift, nn, silent, k = NULL) {
       MoreArgs = list(nn = nn, n_v = n_v, k = k))
 }
 
-# Validates response and returns which accumulators each trial selects.
+# Which accumulators each trial selects.
 selected <- function(response, n_v) {
   if (n_v < 2) {
     stop("There need to be at least two accumulators/drift rates.",
@@ -199,7 +187,6 @@ selected <- function(response, n_v) {
   out
 }
 
-# pdf and cdf are those of one accumulator, such as rtdists::dwald and pwald.
 mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
                     deadline, silent, per_selection = FALSE) {
   data <- trials(rt, response, deadline)
@@ -234,8 +221,7 @@ mr_race <- function(rt, response, pars, drift, pdf, cdf, st0, reset,
   out
 }
 
-# The densities below are function(rt, i): trials i at the RTs in rt, whose
-# last column is when each trial stopped. With st0 under AD, rt is AD too.
+# Densities are function(rt, i) of trials i; rt ends with the end column.
 
 accumulator <- function(f, time, pars, trial, acc, selection = NULL) {
   if (length(trial) == 0) {
@@ -250,7 +236,6 @@ accumulator <- function(f, time, pars, trial, acc, selection = NULL) {
   })))
 }
 
-# The unselected accumulators have not finished when the trial stops.
 carry_density <- function(response, unselected, pars, pdf, cdf) {
   k <- ncol(response)
   function(rt, i) {
@@ -269,8 +254,7 @@ carry_density <- function(response, unselected, pars, pdf, cdf) {
   }
 }
 
-# Each selection is a new race from reset, timed from the selection before.
-# Gives the density of each race, as trials x selections.
+# The density of each race from reset, as trials x selections.
 reset_density <- function(data, pars, reset, pdf, cdf) {
   response <- data$response
   k <- ncol(response)
@@ -312,13 +296,12 @@ reset_matrix <- function(reset, pars) {
   reset
 }
 
-# Averages the density over t0 uniform in [t0, t0 + st0]: with integrate(),
-# as rtdists does, or under AD with a rule that can be recorded.
+# Average over t0 in [t0, t0 + st0]: integrate(), or a fixed rule under AD.
 with_st0 <- function(density, rt, st0, t0) {
   nn <- nrow(rt)
   check_st0(st0)
   st0 <- rep(st0, length.out = nn)
-  # a parameter is never taken as 0: its value changes after the recording
+  # a taped st0 is never taken as 0
   fixed <- !is_ad(st0) & value_of(st0) == 0
   if (all(fixed)) {
     return(density(rt, seq_len(nn)))
@@ -345,9 +328,8 @@ st0_integral <- function(density, rt, st0, t0, i) {
   stats::integrate(earlier, 0, st0)$value / st0
 }
 
-# The average for trial i by a Gauss-Legendre rule over the share of
-# [0, st0] in which its first event is possible. Beyond it the density is
-# 0, or 1 for a trial without a selection (nothing can have finished).
+# Over the share of [0, st0] before the first event; beyond it the density
+# is 0, or 1 in a trial without a selection.
 ST0_NODES <- 30
 st0_rule <- function(density, rt, st0, t0, i) {
   none <- is.na(rt[i, 1])
@@ -382,8 +364,7 @@ first_k <- function(rt, k, st0) {
   race_frame(rt, response, st0)
 }
 
-# k selections for races that change after a selection. draw() gives each
-# accumulator's time since the selection before.
+# draw() gives each accumulator's time from the selection before.
 select_k <- function(n, k, n_v, draw, after = NULL) {
   check_k(k, n_v)
   trial <- seq_len(n)
@@ -409,7 +390,7 @@ select_k <- function(n, k, n_v, draw, after = NULL) {
   list(rt = rt, response = response)
 }
 
-# draw(start) gives every accumulator's decision time from start.
+# draw(start) gives the decision times from start.
 race_sim <- function(n, k, pars, draw, st0, reset) {
   if (any(pars$b < pars$A)) {
     stop("b cannot be smaller than A!", call. = FALSE)

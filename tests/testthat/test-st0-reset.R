@@ -17,8 +17,7 @@ test_that("with one selection st0 is that of rtdists", {
       st0 = st0, silent = TRUE)
   }
   expect_equal(lba(dMRLBA, rt1, r1, 0.3), lba(rtdists::dLBA, rt1, r1, 0.3))
-  # a trialwise st0 belongs to its trial. (rtdists::dLBA 0.12-0 is not the
-  # reference here: within each response it takes the first elements of st0.)
+  # a trialwise st0 belongs to its trial
   st0 <- rep(c(0.3, 0), 4)
   expect_equal(
     lba(dMRLBA, rt1, r1, st0),
@@ -65,8 +64,7 @@ test_that("the simulators add st0 once per trial", {
 })
 
 test_that("a reset makes each selection a new race from the reset value", {
-  # by hand, with the single-accumulator functions of rtdists: after the
-  # first selection accumulators 2 and 3 start at 0.3, that is 0.8 from b
+  # by hand: after selection 1, accumulators 2 and 3 are 0.8 from b
   d <- function(t, b, v, t0 = 0, A = 0) rtdists::dwald(t, A, b, t0, v)
   s <- function(t, b, v, t0 = 0, A = 0) 1 - rtdists::pwald(t, A, b, t0, v)
   by_hand <- d(.62, 1.1, 1.2, .2, .4) * s(.62, 1.1, .8, .2, .4) *

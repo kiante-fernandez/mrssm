@@ -602,7 +602,6 @@ changing <- function(v, gamma, drift_fun) {
     stop("gamma needs to be one value, or one value per selection.",
          call. = FALSE)
   }
-  # more than one gamma goes where its length is checked
   !is.null(drift_fun) || is_ad(gamma) || length(gamma) > 1 ||
     any(gamma != 0) || (is.list(v) && any(vapply(v, is.matrix, NA)))
 }
@@ -635,7 +634,6 @@ rMRRDM <- function(n, k, A, b, t0, v, s = 1, st0 = 0, gamma = 0,
   }
   pars <- race_pars(list(A = A, b = b, t0 = t0, v = v, s = s), drift = "v",
                     nn = n, silent = silent)
-  # start uniform in [0, A] (or at start), then the first passage to b
   draw <- function(start = stats::runif(length(pars$A), 0, pars$A)) {
     matrix(r_passage((pars$b - start) / pars$s, pars$v / pars$s), n)
   }

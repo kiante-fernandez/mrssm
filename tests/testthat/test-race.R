@@ -9,7 +9,7 @@ test_that("impossible trials and misshapen arguments are errors", {
   expect_error(d(c(0.5, 0.9), c(0, 2)), "must have value 1")
   expect_error(d(c(0.5, 0.9), c(1, 2), b = list(1, 1)), "b is a list")
   expect_error(d(0.5, 1, v = 1), "at least two accumulators")
-  # one non-decision time per trial, not one per accumulator as in rtdists
+  # one non-decision time per trial
   expect_error(dMRRDM(0.5, 1, A = 0, b = 1, t0 = list(0.1, 0.1, 0.2),
                       v = c(1, 1, 1), silent = TRUE),
                "t0 needs to be one value")
@@ -131,7 +131,7 @@ test_that("a deadline adds that no other accumulator finished by then", {
   one <- cbind(0.6, NA)
   none <- cbind(NA, NA)
   first <- cbind(2, NA)
-  # closed form (rtdists is not vectorized over v for one RT)
+  # closed form
   pars <- list(A = 0.4, b = 1.1, t0 = 0.2)
   wald <- function(f, rt, acc) {
     vapply(acc, function(j) do.call(f, c(list(rt, v = v4[j]), pars)), 0)
@@ -208,9 +208,7 @@ test_that("stopped trials have the probability that simulation gives them", {
 })
 
 test_that("a model with an accumulator of its own can be built on dMRrace", {
-  # A recall model: each recall is a new race among the words left, with
-  # drift variability (eta), a cue to the next word, typing time, a 1% guess
-  # rate and a 30 s limit.
+  # recall: races with drift variability, a cue, typing time and guesses
   d_acc <- function(rt, A, b, t0, v, eta, type) {
     t <- pmax(rt - t0 - type, 0)
     k <- 1 + eta^2 * t
@@ -239,8 +237,7 @@ test_that("a model with an accumulator of its own can be built on dMRrace", {
     }
     base[trial, ] + 1.2 * (1:4 == response[trial, race - 1] + 1)
   }
-  # drift rates of each race from the recalls before it; typing time as a
-  # parameter of each race (the recalled word's, or each word's own at the end)
+  # drift rates and typing times of each race
   v <- lapply(1:4, function(word) {
     t(vapply(1:3, function(trial) {
       vapply(1:4, function(race) {
@@ -311,8 +308,7 @@ test_that("arguments that would be read wrongly or give NaN are errors", {
   expect_error(r(k = 2, gamma = 0.2, st0 = -1), "st0 needs to be")
   expect_error(r(k = 1.5), "k needs to be")
   expect_error(r(k = NA), "k needs to be")
-  # the scale of the gamma is not taken for another distribution, nor
-  # together with its rate
+  # scale_v only for the gamma, and not with rate_v
   lba <- function(...) {
     dMRLBA(cbind(0.6, 0.9), cbind(1, 2), A = 0.5, b = 1, t0 = 0.2, ...,
            silent = TRUE)

@@ -35,8 +35,7 @@ test_that("drift rates that do not change give the closed-form density", {
 })
 
 test_that("the grid follows an accumulator that moves far from 0", {
-  # an accumulator with a drift rate of -6 is never selected and all but
-  # never finishes, so it leaves the density unchanged
+  # an accumulator at -6 all but never finishes: the density is unchanged
   v <- list(matrix(c(1.0, 1.2), 1), matrix(c(0.8, 1.1), 1),
             matrix(c(0.5, 0.6), 1), matrix(c(-6, -6), 1))
   d <- function(v) {
@@ -214,8 +213,7 @@ test_that("rMRRDM draws from the density of a drift_fun", {
 })
 
 test_that("the C++ recursion equals the one in R", {
-  # diffusion_trial() is the reference and what RTMB records; without AD the
-  # package runs diffusion_trials() in C++
+  # diffusion_trial() is the reference
   set.seed(7)
   n <- 60
   k <- 3

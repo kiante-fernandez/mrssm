@@ -30,7 +30,7 @@ test_that("the forms of the arguments agree", {
            v = lapply(c(v3, 0.5), rep, 4), silent = TRUE),
     d
   )
-  # the data frame of rtdists, one selection per trial
+  # columns rt and response, one selection per trial
   one <- data.frame(rt = rt[, 1], response = response[, 1])
   expect_equal(
     dMRRDM(one, A = 0.3, b = 1.4, t0 = 0.25, v = c(v3, 0.5), silent = TRUE),
@@ -63,8 +63,7 @@ test_that("rMRRDM draws from the density of dMRRDM", {
 })
 
 test_that("a negative drift rate finishes with probability exp(2vb)", {
-  # the first passage at a drift of -0.5 is the Wald of 0.5, scaled by
-  # exp(2 v b) = exp(-1)
+  # at v = -0.5: the Wald of 0.5 times exp(2 v b) = exp(-1)
   t <- c(0.3, 0.7, 1.5)
   expect_equal(
     dMRRDM(t + 0.1, rep(2, 3), A = 0, b = 1, t0 = 0.1, v = c(1.5, -0.5),
@@ -80,8 +79,7 @@ test_that("a negative drift rate finishes with probability exp(2vb)", {
     }, 0.1, Inf)$value
   }
   expect_equal(first(1, 0, c(-0.5, -40)), exp(-1), tolerance = 1e-6)
-  # the simulator agrees: from a start uniform in [0, A], accumulator 2
-  # finishes with probability (exp(2 v b) - exp(2 v (b - A))) / (2 v A)
+  # the simulator; from [0, A], P(finish) = (e^(2vb) - e^(2v(b - A))) / (2vA)
   set.seed(1)
   n <- 2e4
   A <- 0.5
@@ -90,8 +88,7 @@ test_that("a negative drift rate finishes with probability exp(2vb)", {
   expect_close(mean(sim$response_1 == 2), first(2, A, c(1.5, v)), n)
   expect_close(mean(is.na(sim$rt_2)),
                1 - (exp(2 * v) - exp(2 * v * (1 - A))) / (2 * v * A), n)
-  # one convention on every path: gamma = 0 and gamma = c(0, 0) agree, also
-  # where accumulator 4 (v = -0.5) is selected
+  # every path agrees, also where accumulator 4 (v = -0.5) is selected
   d <- function(gamma) {
     dMRRDM(rt[1:2, 1:2], response[1:2, 1:2], A = 0, b = 1, t0 = 0.2,
            v = c(1.5, 1, 0.8, -0.5), gamma = gamma, silent = TRUE)

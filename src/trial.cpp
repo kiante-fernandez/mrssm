@@ -1,6 +1,4 @@
-// The changing-drift density of the MR-RDM for plain numbers: the same
-// recursion as diffusion_trial() in R/diffusion.R, which stays the reference
-// and is what RTMB records. A test keeps the two equal.
+// diffusion_trial() of R/diffusion.R for plain numbers.
 #include <Rcpp.h>
 #include <cmath>
 #include <map>
@@ -15,7 +13,6 @@ static inline double dnorm_std(double z) {
   return R::dnorm(z, 0.0, 1.0, 0);
 }
 
-// First passage from x0 to b at time t, for a drift of either sign.
 static inline double pdf_from(double t, double x0, double b, double v) {
   double d = b - x0, e = d - v * t;
   return d / std::sqrt(2.0 * M_PI * t * t * t) * std::exp(-e * e / (2.0 * t));
@@ -27,7 +24,7 @@ static inline double surv_from(double t, double x0, double b, double v) {
     std::exp(2.0 * v * d + pnorm_std(-(d + v * t) / st, true));
 }
 
-// Position at time t of a diffusion from x0 that has not reached b.
+// Density at x of a path from x0 that has not reached b.
 static inline double position(double x, double t, double x0, double b,
                               double v) {
   double z1 = x - x0 - v * t, z2 = x - 2.0 * b + x0 - v * t;
@@ -36,8 +33,7 @@ static inline double position(double x, double t, double x0, double b,
     std::sqrt(2.0 * M_PI * t);
 }
 
-// Gauss-Legendre nodes and weights on [0, 1]: taken from legendre() in R
-// the first time a number of nodes is asked for, and kept.
+// legendre() of R, kept for each n.
 struct Rule {
   std::vector<double> nodes, weights;
 };
@@ -53,7 +49,7 @@ static const Rule& legendre(int n, Function in_r) {
   return rules[n] = rule;
 }
 
-// The three functions above for a start uniform in [0, A].
+// The functions above for a start uniform in [0, A].
 static inline bool no_interval(double A) {
   return A < 2e-10;
 }
@@ -88,10 +84,7 @@ static double position_start(double x, double t, double A, double b,
           image) / A;
 }
 
-// Density of each trial. time has the decision times of the selections and,
-// in its last column, when the trial stopped; a censored trial has one more
-// step, to that time, in which no accumulator finished. drift is trials x
-// accumulators x selections.
+// time ends with the end column; drift is trials x accumulators x selections.
 // [[Rcpp::export]]
 NumericVector diffusion_trials(NumericMatrix time, IntegerMatrix response,
                                IntegerVector made, LogicalVector censored,
@@ -113,7 +106,7 @@ NumericVector diffusion_trials(NumericMatrix time, IntegerMatrix response,
       gap[i] = i == 0 ? until : until - time(row, i - 1);
     }
     if (!(gap[0] > 0.0)) {
-      // before the accumulators start: no selection can be made
+      // before t0
       out[row] = made[row] == 0 ? 1.0 : 0.0;
       continue;
     }
