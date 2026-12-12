@@ -3,6 +3,7 @@ url: https://kiante-fernandez.github.io/mrssm/
 template:
   bootstrap: 5
   light-switch: true
+  math-rendering: katex
   bslib:
     primary: "#3C5488"
     link-color: "#3C5488"
