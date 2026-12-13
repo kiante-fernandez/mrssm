@@ -16,8 +16,9 @@
 #'   rate of a single accumulator. Possible values are
 #'   `c("norm", "gamma", "frechet", "lnorm")`, default is `"norm"`.
 #' @param args.dist list of optional further arguments to the distribution
-#'   functions (i.e., `posdrift` or `robust` for `distribution == "norm"`, see
-#'   [rtdists::dlba_norm()]).
+#'   functions: `posdrift` for `distribution == "norm"` (default `TRUE`: the
+#'   drift rate is positive, a normal distribution truncated at 0, see
+#'   [rtdists::dlba_norm()]). `robust` of \pkg{rtdists} is not taken.
 #'
 #' @details The MR-LBA is a race between independent linear ballistic
 #'   accumulators, one per response alternative. The first accumulator to
@@ -38,7 +39,10 @@
 #'   where \eqn{f_j} and \eqn{S_j = 1 - F_j} are the density and the survival
 #'   function of the finishing time of LBA accumulator \eqn{j} (Brown &
 #'   Heathcote, 2008; see [rtdists::dlba_norm()]), and \eqn{\mathcal{S}_k} is
-#'   the set of selected accumulators.
+#'   the set of selected accumulators. The package computes \eqn{f_j} and
+#'   \eqn{S_j} itself, for each distribution of the drift rate: they are the
+#'   functions of \pkg{rtdists}, in a form that stays accurate long after an
+#'   accumulator is sure to have finished and when `A` is 0 or equal to `b`.
 #'
 #'   With `reset`, a selection sets the evidence of every accumulator that is
 #'   still racing to the given value, and each selection is a new race that
@@ -144,19 +148,13 @@ dMRLBA <- function(rt, response, A, b, t0, ..., st0 = 0, reset = NULL,
   distribution <- match.arg(distribution)
   dots <- lba_dots(list(...), distribution)
   if (any_ad(A, b, t0, dots, st0, reset)) {
-    stop("dMRLBA cannot be differentiated: the LBA functions of rtdists ",
-         "do not take the AD type of RTMB.", call. = FALSE)
+    stop("dMRLBA cannot be differentiated: its LBA functions do not take ",
+         "the AD type of RTMB.", call. = FALSE)
   }
-  single <- function(f) function(...) do.call(f, c(list(...), args.dist))
-  lba <- switch(distribution,
-    norm = list(rtdists::dlba_norm, rtdists::plba_norm),
-    gamma = list(rtdists::dlba_gamma, rtdists::plba_gamma),
-    frechet = list(rtdists::dlba_frechet, rtdists::plba_frechet),
-    lnorm = list(rtdists::dlba_lnorm, rtdists::plba_lnorm)
-  )
+  lba <- lba_accumulator(distribution, lba_posdrift(args.dist, distribution))
   mr_race(rt, response, pars = c(list(A = A, b = b, t0 = t0), dots),
-          drift = names(dots), pdf = single(lba[[1]]), cdf = single(lba[[2]]),
-          st0 = st0, reset = reset, deadline = deadline, silent = silent)
+          drift = names(dots), pdf = lba$pdf, cdf = lba$cdf, st0 = st0,
+          reset = reset, deadline = deadline, silent = silent)
 }
 
 #' @rdname MRLBA
@@ -166,13 +164,14 @@ rMRLBA <- function(n, k, A, b, t0, ..., st0 = 0, reset = NULL,
                    args.dist = list(), silent = FALSE) {
   distribution <- match.arg(distribution)
   dots <- lba_dots(list(...), distribution)
+  posdrift <- lba_posdrift(args.dist, distribution)
   pars <- race_pars(c(list(A = A, b = b, t0 = t0), dots),
                     drift = names(dots), nn = n, silent = silent)
   len <- length(pars$A)
   draw <- function(start = stats::runif(len, 0, pars$A)) {
     drift <- switch(
       distribution,
-      norm = if (isFALSE(args.dist$posdrift)) {
+      norm = if (!posdrift) {
         stats::rnorm(len, pars$mean_v, pars$sd_v)
       } else {
         # truncated at 0, in logs: the share above 0 can underflow

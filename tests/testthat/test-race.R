@@ -64,6 +64,7 @@ models <- list(
 )
 
 test_that("dMRrace with the accumulators of rtdists is dMRRDM and dMRLBA", {
+  skip_if_not_installed("rtdists")
   race <- function(pdf, cdf, ...) {
     dMRrace(rt50, response50, pdf, cdf, A = 0.4, b = 1.1, t0 = 0.2, ...,
             silent = TRUE)
@@ -128,6 +129,7 @@ test_that("a trial can have fewer selections than the others", {
 })
 
 test_that("a deadline adds that no other accumulator finished by then", {
+  skip_if_not_installed("rtdists")
   one <- cbind(0.6, NA)
   none <- cbind(NA, NA)
   first <- cbind(2, NA)

@@ -3,6 +3,7 @@ rt <- rbind(c(.62, .95), c(.71, .88), c(.55, 1.20))
 response <- rbind(c(1, 2), c(2, 3), c(3, 1))
 
 test_that("with one selection st0 is that of rtdists", {
+  skip_if_not_installed("rtdists")
   set.seed(1)
   rt1 <- runif(8, 0.5, 2)
   r1 <- sample(3, 8, TRUE)
@@ -48,6 +49,7 @@ test_that("st0 averages the density over earlier RTs", {
 })
 
 test_that("the simulators add st0 once per trial", {
+  skip_if_not_installed("rtdists")
   set.seed(1)
   n <- 2e5
   sim <- rMRRDM(n, k = 2, A = 0.4, b = 1.1, t0 = 0.2, v = v3, st0 = 0.3,
@@ -64,6 +66,7 @@ test_that("the simulators add st0 once per trial", {
 })
 
 test_that("a reset makes each selection a new race from the reset value", {
+  skip_if_not_installed("rtdists")
   # by hand: after selection 1, accumulators 2 and 3 are 0.8 from b
   d <- function(t, b, v, t0 = 0, A = 0) rtdists::dwald(t, A, b, t0, v)
   s <- function(t, b, v, t0 = 0, A = 0) 1 - rtdists::pwald(t, A, b, t0, v)

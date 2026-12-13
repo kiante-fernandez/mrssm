@@ -7,6 +7,7 @@ test_that("dMRRDM equals the closed-form likelihood of the choose_k code", {
 })
 
 test_that("with one selection dMRRDM is rtdists::dRDM", {
+  skip_if_not_installed("rtdists")
   set.seed(1)
   rt1 <- runif(50, 0.3, 2)
   r1 <- sample(3, 50, TRUE)
@@ -20,6 +21,7 @@ test_that("with one selection dMRRDM is rtdists::dRDM", {
 })
 
 test_that("the forms of the arguments agree", {
+  skip_if_not_installed("rtdists")
   d <- dMRRDM(rt, response, A = 0.3, b = 1.4, t0 = 0.25, v = c(v3, 0.5),
               silent = TRUE)
   # per-accumulator lists, trialwise vectors, and a data frame
@@ -47,6 +49,7 @@ test_that("a trial whose first RT is not after t0 has density 0", {
 })
 
 test_that("rMRRDM draws from the density of dMRRDM", {
+  skip_if_not_installed("rtdists")
   set.seed(1)
   n <- 2e5
   sim <- rMRRDM(n, k = 2, A = 0.4, b = 1.1, t0 = 0.2, v = v3, silent = TRUE)
@@ -63,6 +66,7 @@ test_that("rMRRDM draws from the density of dMRRDM", {
 })
 
 test_that("a negative drift rate finishes with probability exp(2vb)", {
+  skip_if_not_installed("rtdists")
   # at v = -0.5: the Wald of 0.5 times exp(2 v b) = exp(-1)
   t <- c(0.3, 0.7, 1.5)
   expect_equal(

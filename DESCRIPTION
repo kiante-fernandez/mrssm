@@ -1,6 +1,6 @@
 Package: mrssm
 Title: Multi-Response Sequential Sampling Models
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R:
     person("Kiante", "Fernandez", , "kiantefernan@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-8493-880X"))
@@ -24,8 +24,8 @@ BugReports: https://github.com/kiante-fernandez/mrssm/issues
 Depends:
     R (>= 3.6.0)
 Imports:
+    gsl,
     Rcpp,
-    rtdists (>= 0.12-0),
     statmod,
     stats
 LinkingTo:
@@ -34,6 +34,7 @@ Suggests:
     knitr,
     rmarkdown,
     RTMB,
+    rtdists (>= 0.12-0),
     testthat (>= 3.0.0)
 VignetteBuilder: knitr
 Config/testthat/edition: 3

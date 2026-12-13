@@ -69,6 +69,7 @@ test_that("a start interval averages the functions of a start at a point", {
 })
 
 test_that("competition lowers a drift rate by the best racing competitor", {
+  skip_if_not_installed("rtdists")
   base <- rbind(c(2, 1, 0.5))
   expect_equal(compete(base, rbind(c(TRUE, TRUE, TRUE)), 0.5),
                rbind(c(1.5, 0, -0.5)))
