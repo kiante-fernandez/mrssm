@@ -7,6 +7,7 @@ drifts <- list(
 )
 
 test_that("with one selection dMRLBA is rtdists::dLBA", {
+  skip_if_not_installed("rtdists")
   set.seed(1)
   rt <- runif(40, 0.3, 2)
   response <- sample(3, 40, TRUE)
@@ -36,6 +37,7 @@ test_that("with one selection dMRLBA is rtdists::dLBA", {
 })
 
 test_that("rMRLBA draws from the density of dMRLBA", {
+  skip_if_not_installed("rtdists")
   set.seed(1)
   n <- 2e5
   for (distribution in names(drifts)) {

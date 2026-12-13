@@ -88,8 +88,9 @@ rate of a single accumulator. Possible values are
 \code{c("norm", "gamma", "frechet", "lnorm")}, default is \code{"norm"}.}
 
 \item{args.dist}{list of optional further arguments to the distribution
-functions (i.e., \code{posdrift} or \code{robust} for \code{distribution == "norm"}, see
-\code{\link[rtdists:single-LBA]{rtdists::dlba_norm()}}).}
+functions: \code{posdrift} for \code{distribution == "norm"} (default \code{TRUE}: the
+drift rate is positive, a normal distribution truncated at 0, see
+\code{\link[rtdists:single-LBA]{rtdists::dlba_norm()}}). \code{robust} of \pkg{rtdists} is not taken.}
 
 \item{silent}{logical. Should the number of accumulators used be
 suppressed? Default is \code{FALSE} which prints the number of accumulators.}
@@ -131,7 +132,10 @@ derived (Equation 8), the density of the selections
 where \eqn{f_j} and \eqn{S_j = 1 - F_j} are the density and the survival
 function of the finishing time of LBA accumulator \eqn{j} (Brown &
 Heathcote, 2008; see \code{\link[rtdists:single-LBA]{rtdists::dlba_norm()}}), and \eqn{\mathcal{S}_k} is
-the set of selected accumulators.
+the set of selected accumulators. The package computes \eqn{f_j} and
+\eqn{S_j} itself, for each distribution of the drift rate: they are the
+functions of \pkg{rtdists}, in a form that stays accurate long after an
+accumulator is sure to have finished and when \code{A} is 0 or equal to \code{b}.
 
 With \code{reset}, a selection sets the evidence of every accumulator that is
 still racing to the given value, and each selection is a new race that
