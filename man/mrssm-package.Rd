@@ -14,7 +14,7 @@ selected in order, and each selection has a response time. The models are
 races between accumulators, one per alternative: the multi-response racing
 diffusion model (\link{MRRDM}) and the multi-response linear ballistic
 accumulator (\link{MRLBA}). Other models can be built on them, with a drift rate
-rule of your own (\code{drift_fun} of \code{\link[=dMRRDM]{dMRRDM()}}) or an accumulator of your own
+rule of your own (\code{drift_fun}) or an accumulator of your own
 (\code{\link[=dMRrace]{dMRrace()}}). The likelihood is derived in the section "The likelihood"
 of \link{MRRDM}.
 }

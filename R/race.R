@@ -405,6 +405,60 @@ race_sim <- function(n, k, pars, draw, st0, reset) {
   race_frame(sim$rt + pars$t0[, 1], sim$response, st0)
 }
 
+# The drift rates of selection i: those given, then drift_fun, then gamma.
+drift_rule <- function(v, gamma, drift_fun, k) {
+  if (!is.numeric(gamma) || !length(gamma) %in% c(1, k)) {
+    stop("gamma needs to be one value, or one value per selection.",
+         call. = FALSE)
+  }
+  gamma <- rep(gamma, length.out = k)
+  function(i, racing, response, rt) {
+    out <- if (is.matrix(v)) v else v[[i]]
+    if (!is.null(drift_fun)) {
+      out <- drift_fun(out, i, racing, response, rt)
+      if (!is.numeric(out) || !identical(dim(out), dim(racing))) {
+        stop("drift_fun needs to return a numeric matrix with one row per ",
+             "trial and one column per accumulator.", call. = FALSE)
+      }
+    }
+    compete(out, racing, gamma[i])
+  }
+}
+
+# The drift rates of each selection in the trials that were observed.
+observed_drift <- function(rule, response, rt, n_v) {
+  racing <- matrix(TRUE, nrow(rt), n_v)
+  drift <- vector("list", ncol(rt))
+  for (j in seq_len(ncol(rt))) {
+    later <- col(rt) >= j
+    drift[[j]] <- rule(j, racing, replace(response, later, NA),
+                       replace(rt, later, NA))
+    made <- which(!is.na(response[, j]))
+    racing[cbind(made, response[made, j])] <- FALSE
+  }
+  drift
+}
+
+# The density, averaged over st0, of the trials without two selections at
+# the same RT.
+without_ties <- function(density, data, st0, t0) {
+  rt <- data$rt
+  nn <- nrow(rt)
+  tied <- rowSums(rt[, -1, drop = FALSE] <= rt[, -ncol(rt), drop = FALSE],
+                  na.rm = TRUE) > 0
+  ok <- which(!tied)
+  out <- with_st0(function(rt, i) density(rt, ok[i]),
+                  cbind(rt, data$end)[ok, , drop = FALSE],
+                  rep(st0, length.out = nn)[ok], t0[ok])
+  if (any(tied)) {
+    warning("NA returned for trials with two selections at the same RT: ",
+            "they have no density if the drift rates change between ",
+            "selections.", call. = FALSE)
+    out <- put(rep(NA_real_, nn), out, ok)
+  }
+  out
+}
+
 check_t0 <- function(t0) {
   if (!(is.vector(t0, "numeric") || is_ad(t0)) || length(t0) < 1) {
     stop("t0 needs to be one value, or one value per trial.", call. = FALSE)
