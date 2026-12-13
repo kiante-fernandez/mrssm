@@ -288,6 +288,13 @@ reset_density <- function(data, pars, reset, pdf, cdf) {
   }
 }
 
+# The density of the trials when every selection is a race of its own.
+reset_race <- function(data, pars, reset, pdf, cdf, st0) {
+  races <- reset_density(data, pars, reset, pdf, cdf)
+  with_st0(function(rt, i) row_prod(races(rt, i)),
+           cbind(data$rt, data$end), st0, pars$t0[, 1])
+}
+
 reset_matrix <- function(reset, pars) {
   reset <- par_matrix(reset, "reset", FALSE, nrow(pars$b), ncol(pars$b))
   if (any(value_of(reset) >= value_of(pars$b))) {
@@ -392,9 +399,7 @@ select_k <- function(n, k, n_v, draw, after = NULL) {
 
 # draw(start) gives the decision times from start.
 race_sim <- function(n, k, pars, draw, st0, reset) {
-  if (any(pars$b < pars$A)) {
-    stop("b cannot be smaller than A!", call. = FALSE)
-  }
+  check_b(pars$A, pars$b)
   if (is.null(reset)) {
     return(first_k(draw() + pars$t0, k, st0))
   }
@@ -439,8 +444,7 @@ observed_drift <- function(rule, response, rt, n_v) {
   drift
 }
 
-# The density, averaged over st0, of the trials without two selections at
-# the same RT.
+# The density of the trials without two selections at the same RT.
 without_ties <- function(density, data, st0, t0) {
   rt <- data$rt
   nn <- nrow(rt)
@@ -457,6 +461,12 @@ without_ties <- function(density, data, st0, t0) {
     out <- put(rep(NA_real_, nn), out, ok)
   }
   out
+}
+
+check_b <- function(A, b) {
+  if (any(value_of(b) < value_of(A))) {
+    stop("b cannot be smaller than A!", call. = FALSE)
+  }
 }
 
 check_t0 <- function(t0) {

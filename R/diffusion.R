@@ -149,9 +149,7 @@ diffusion_cdf <- function(rt, A, b, t0, v) {
 # Scales A, b and v by s.
 with_s <- function(f) {
   function(rt, A, b, t0, v, s) {
-    if (any(value_of(b) < value_of(A))) {
-      stop("b cannot be smaller than A!", call. = FALSE)
-    }
+    check_b(A, b)
     f(rt, A / s, b / s, t0, v / s)
   }
 }
@@ -240,9 +238,7 @@ changing_pars <- function(A, b, t0, v, s, gamma, drift_fun, reset, nn, k,
                           silent) {
   pars <- race_pars(list(A = A, b = b, t0 = t0, s = s, v = v), "v", nn,
                     silent, k)
-  if (any(value_of(pars$b) < value_of(pars$A))) {
-    stop("b cannot be smaller than A!", call. = FALSE)
-  }
+  check_b(pars$A, pars$b)
   rule <- drift_rule(pars$v, gamma, drift_fun, k)
   if (!is.null(reset)) {
     reset <- reset_matrix(reset, pars) / pars$s
@@ -267,13 +263,10 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
   drift <- observed_drift(pars$drift, response, rt, n_v)
   ad <- any_ad(pars, drift, st0)
   if (!is.null(reset)) {
-    time <- cbind(rt, data$end)
-    races <- reset_density(
+    return(reset_race(
       data, list(A = pars$A, b = pars$b, t0 = pars$t0, v = drift),
-      pars$reset, diffusion_pdf, diffusion_cdf
-    )
-    return(with_st0(function(rt, i) row_prod(races(rt, i)), time, st0,
-                    pars$t0[, 1]))
+      pars$reset, diffusion_pdf, diffusion_cdf, st0
+    ))
   }
 
   # C++ unless taped
