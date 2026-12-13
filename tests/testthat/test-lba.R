@@ -19,8 +19,10 @@ above <- list(
   lnorm = function(v) stats::plnorm(v, 0.1, 0.4, lower.tail = FALSE)
 )
 pars <- list(
-  norm = list(mean_v = 0.6, sd_v = 0.5), posdrift = list(mean_v = 0.6, sd_v = 0.5),
-  gamma = list(shape_v = 3, rate_v = 2), frechet = list(shape_v = 3, scale_v = 1),
+  norm = list(mean_v = 0.6, sd_v = 0.5),
+  posdrift = list(mean_v = 0.6, sd_v = 0.5),
+  gamma = list(shape_v = 3, rate_v = 2),
+  frechet = list(shape_v = 3, scale_v = 1),
   # a Frechet drift rate without a mean
   heavy = list(shape_v = 0.8, scale_v = 1.5),
   lnorm = list(meanlog_v = 0.1, sdlog_v = 0.4)
@@ -76,11 +78,12 @@ test_that("the LBA functions are those of rtdists", {
     for (A in list(b * runif(n, 0.05, 0.95), if (case != "norm") 0)) {
       if (is.null(A)) next
       args <- c(list(rt, A = A, b = b, t0 = 0.1), drift[[case]])
+      rtdists_args <- c(args, theirs[[case]][-(1:2)])
       expect_equal(do.call(accumulators[[case]]$pdf, args),
-                   do.call(theirs[[case]][[1]], c(args, theirs[[case]][-(1:2)])),
+                   do.call(theirs[[case]][[1]], rtdists_args),
                    tolerance = 1e-7, info = case)
       ours <- do.call(accumulators[[case]]$cdf, args)
-      cdf <- do.call(theirs[[case]][[2]], c(args, theirs[[case]][-(1:2)]))
+      cdf <- do.call(theirs[[case]][[2]], rtdists_args)
       # rtdists::plba_frechet() is 0 once an accumulator is sure to have
       # finished
       wrong <- case == "frechet" & cdf == 0 & ours > 0.999

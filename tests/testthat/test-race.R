@@ -207,6 +207,15 @@ test_that("stopped trials have the probability that simulation gives them", {
           dMRLBA(rt, response, A = 0.4, b = 1.1, t0 = 0.2, mean_v = v3,
                  sd_v = 0.5, reset = 0.3, deadline = deadline, silent = TRUE)
         })
+  # the accumulators compete, and can have a drift rate of 0 or below
+  check(rMRLBA(n, 2, A = 0.4, b = 1.1, t0 = 0.2, mean_v = v3, sd_v = 0.5,
+               gamma = 0.6, args.dist = list(posdrift = FALSE),
+               silent = TRUE),
+        function(rt, response) {
+          dMRLBA(rt, response, A = 0.4, b = 1.1, t0 = 0.2, mean_v = v3,
+                 sd_v = 0.5, gamma = 0.6, args.dist = list(posdrift = FALSE),
+                 deadline = deadline, silent = TRUE)
+        })
 })
 
 test_that("a model with an accumulator of its own can be built on dMRrace", {

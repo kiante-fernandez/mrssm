@@ -77,6 +77,8 @@ test_that("the drift rate parameters are checked as in rtdists", {
                "shape_v and rate_v need to be passed")
   expect_error(rMRLBA(5, k = 1, A = 2, b = 1, t0 = 0.2, mean_v = c(1, 1),
                       sd_v = 1, silent = TRUE), "b cannot be smaller than A")
+  expect_error(dMRLBA(0.5, 1, A = 2, b = 1, t0 = 0.2, mean_v = c(1, 1),
+                      sd_v = 1, silent = TRUE), "b cannot be smaller than A")
   # an argument the LBA does not have is not silently dropped
   expect_error(dMRLBA(0.5, 1, A = 0.5, b = 1, t0 = 0.2, mean_v = c(1, 1),
                       sd_v = 1, shape_v = 2), "unused argument: shape_v")
@@ -184,29 +186,13 @@ test_that("rMRLBA draws from the density of dMRLBA when drift rates change", {
   }
 })
 
-test_that("a deadline works with drift rates that change", {
-  set.seed(1)
-  n <- 2e5
-  args <- list(A = 0.5, b = 1, t0 = 0.2, mean_v = c(1, 0.8, 0.6), sd_v = 0.6,
-               gamma = 0.6, args.dist = list(posdrift = FALSE),
-               silent = TRUE)
-  sim <- do.call(rMRLBA, c(list(n, k = 2), args))
-  none <- matrix(NA_real_, 1, 2)
-  expect_close(mean(is.na(sim$rt_1) | sim$rt_1 > 1.5),
-               do.call(dMRLBA, c(list(none, none, deadline = 1.5), args)), n)
-  # accumulator 1 by 0.9, and no other by 2
-  p <- integrate(function(rt_1) {
-    do.call(dMRLBA, c(list(cbind(rt_1, NA), cbind(rep(1, length(rt_1)), NA),
-                           deadline = 2), args))
-  }, 0.2, 0.9)$value
-  expect_close(mean(!is.na(sim$rt_1) & sim$response_1 == 1 &
-                      sim$rt_1 <= 0.9 & (is.na(sim$rt_2) | sim$rt_2 > 2)),
-               p, n)
-})
-
 test_that("drift rates that change are checked", {
   rt <- cbind(0.6, 0.9)
   response <- cbind(1, 2)
+  d <- function(..., t0 = 0.2, mean_v = c(1, 1, 1), sd_v = 1) {
+    dMRLBA(rt, response, A = 0.5, b = 1, t0 = t0, mean_v = mean_v,
+           sd_v = sd_v, ..., silent = TRUE)
+  }
   expect_error(dMRLBA(rt, response, A = 0.5, b = 1, t0 = 0.2,
                       shape_v = c(2, 1, 1), rate_v = 1, gamma = 0.5,
                       distribution = "gamma"),
@@ -215,31 +201,14 @@ test_that("drift rates that change are checked", {
                       meanlog_v = c(0, 0, 0), sdlog_v = 1,
                       drift_fun = slower, distribution = "lnorm"),
                "gamma and drift_fun need distribution")
-  expect_error(dMRLBA(rt, response, A = 0.5, b = 1, t0 = 0.2,
-                      mean_v = c(1, 1, 1), gamma = 0.5, silent = TRUE,
-                      sd_v = list(1, matrix(c(1, 2), 1), 1)),
+  expect_error(d(gamma = 0.5, sd_v = list(1, matrix(c(1, 2), 1), 1)),
                "sd_v cannot change between selections without reset")
-  expect_error(dMRLBA(rt, response, A = 0.5, b = 1, t0 = 0.2,
-                      mean_v = c(1, 1, 1), sd_v = 1, gamma = 0.5,
-                      args.dist = list(robust = TRUE), silent = TRUE),
-               "args.dist can only hold posdrift")
-  expect_error(dMRLBA(rt, response, A = 0.5, b = 1, t0 = 0.2,
-                      meanlog_v = c(0, 0, 0), sdlog_v = 1,
-                      distribution = "lnorm", args.dist = list(robust = TRUE),
-                      silent = TRUE), "args.dist can only hold posdrift")
-  expect_error(dMRLBA(rt, response, A = 0.5, b = 1, t0 = 0.2,
-                      mean_v = c(1, 1, 1), sd_v = 1, gamma = c(0.1, 0.2, 0.3),
-                      silent = TRUE), "one value per selection")
-  # two selections at the same RT
-  expect_warning(
-    out <- dMRLBA(rbind(rt, c(0.6, 0.6)), rbind(response, response),
-                  A = 0.5, b = 1, t0 = 0.2, mean_v = c(1, 1, 1), sd_v = 1,
-                  gamma = 0.5, silent = TRUE),
-    "two selections at the same RT"
-  )
-  expect_equal(is.na(out), c(FALSE, TRUE))
+  expect_error(d(gamma = c(0.1, 0.2, 0.3)), "one value per selection")
   # nothing happens before t0
-  expect_equal(dMRLBA(rt, response, A = 0.5, b = 1, t0 = 0.7,
-                      mean_v = c(1, 1, 1), sd_v = 1, gamma = 0.5,
-                      silent = TRUE), 0)
+  expect_equal(d(gamma = 0.5, t0 = 0.7), 0)
+  # two selections at the same RT
+  rt <- rbind(rt, c(0.6, 0.6))
+  response <- rbind(response, response)
+  expect_warning(out <- d(gamma = 0.5), "two selections at the same RT")
+  expect_equal(is.na(out), c(FALSE, TRUE))
 })

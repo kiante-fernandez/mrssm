@@ -252,11 +252,9 @@ lba_dots <- function(dots, distribution) {
   dots[need]
 }
 
-# The LBA with normal drift rates when the mean drift rates change between
-# selections. An accumulator keeps its deviation from the mean for the
-# trial, so the density has a closed form. Below, `tt` holds the decision
-# times of the changes and, last, the time of evaluation, `rate` the mean
-# drift rate up to each, and `lambda` the lower bound of the deviation.
+# Mean drift rates that change between selections; the deviation is kept.
+# tt: the decision times of the changes and, last, the time of evaluation.
+# rate: the mean drift rate up to each. lambda: lower bound of the deviation.
 
 # What the mean drift rates have added by each time.
 kept_moved <- function(tt, rate) {
@@ -267,10 +265,15 @@ kept_moved <- function(tt, rate) {
   out
 }
 
-# The start point from which a path is at b at time i and at time j > i.
-# From a lower start point the path is at b first at time j.
+# The start point from which a path is at b at times i and j > i; from a
+# lower one it is there first at time j.
 kept_crossing <- function(tt, moved, b, i, j) {
   b - (tt[, j] * moved[, i] - tt[, i] * moved[, j]) / (tt[, j] - tt[, i])
+}
+
+# The share of the deviations above lambda.
+kept_share <- function(lambda, sd) {
+  pmax(pnorm(-lambda / sd), 1e-10)
 }
 
 kept_pdf <- function(tt, rate, A, b, sd, lambda) {
@@ -285,47 +288,58 @@ kept_pdf <- function(tt, rate, A, b, sd, lambda) {
   }
   top <- pmax(pmin(A, upper), 0)
   z <- function(x) (b - x - at) / (t * sd)
-  out <- (rate[, q] * (pnorm(z(0)) - pnorm(z(top))) +
-            sd * (dnorm(z(top)) - dnorm(z(0)))) / A
+  z0 <- z(0)
+  ztop <- z(top)
+  d0 <- dnorm(z0)
+  out <- (rate[, q] * (pnorm(z0) - pnorm(ztop)) + sd * (dnorm(ztop) - d0)) / A
   point <- A < 1e-10
-  out[point] <- ((upper > 0) * dnorm(z(0)) * (rate[, q] + (b - at) / t) /
-                   (t * sd))[point]
-  pmax(out / pmax(pnorm(-lambda / sd), 1e-10), 0)
+  if (any(point)) {
+    out[point] <- ((upper > 0) * d0 * (rate[, q] + (b - at) / t) /
+                     (t * sd))[point]
+  }
+  pmax(out / kept_share(lambda, sd), 0)
 }
 
 kept_surv <- function(tt, rate, A, b, sd, lambda) {
   q <- ncol(tt)
+  n <- nrow(tt)
   moved <- kept_moved(tt, rate)
-  z <- function(x, i) (b - x - moved[, i]) / (sd * tt[, i])
   below <- pnorm(lambda / sd)
   # above `top` the deviation that stays below b is not above lambda
   top <- do.call(pmin, lapply(seq_len(q), function(i) {
     b - moved[, i] - lambda * tt[, i]
   }))
   top <- pmax(pmin(A, top), 0)
-  integral <- function(z) z * pnorm(z) + dnorm(z)
-  area <- numeric(nrow(tt))
-  for (i in seq_len(q)) {
-    # the start points from which time i is the one that binds
-    lo <- numeric(nrow(tt))
-    hi <- top
-    for (j in seq_len(q)[-i]) {
-      x <- kept_crossing(tt, moved, b, min(i, j), max(i, j))
-      if (j > i) {
-        lo <- pmax(lo, x)
-      } else {
-        hi <- pmin(hi, x)
-      }
+  # time i is the one that binds for the start points from lo to hi
+  lo <- matrix(0, n, q)
+  hi <- matrix(top, n, q)
+  for (i in seq_len(q - 1)) {
+    for (j in seq_len(q)[-seq_len(i)]) {
+      x <- kept_crossing(tt, moved, b, i, j)
+      lo[, i] <- pmax(lo[, i], x)
+      hi[, j] <- pmin(hi[, j], x)
     }
-    own <- which(hi > lo)
-    area[own] <- area[own] + (sd * tt[, i] * (integral(z(lo, i)) -
-                                                integral(z(hi, i))))[own]
+  }
+  integral <- function(z) z * pnorm(z) + dnorm(z)
+  area <- numeric(n)
+  for (i in seq_len(q)) {
+    own <- which(hi[, i] > lo[, i])
+    if (length(own) == 0) {
+      next
+    }
+    z <- function(x) (b[own] - x - moved[own, i]) / (sd[own] * tt[own, i])
+    area[own] <- area[own] + sd[own] * tt[own, i] *
+      (integral(z(lo[own, i])) - integral(z(hi[own, i])))
   }
   out <- (area - top * below) / A
   point <- A < 1e-10
-  lowest <- do.call(pmin, lapply(seq_len(q), function(i) z(0, i)))
-  out[point] <- (pnorm(lowest) - below)[point]
-  pmin(pmax(out / pmax(pnorm(-lambda / sd), 1e-10), 0), 1)
+  if (any(point)) {
+    lowest <- do.call(pmin, lapply(seq_len(q), function(i) {
+      (b - moved[, i]) / (sd * tt[, i])
+    }))
+    out[point] <- (pnorm(lowest) - below)[point]
+  }
+  pmin(pmax(out / kept_share(lambda, sd), 0), 1)
 }
 
 kept_pars <- function(A, b, t0, dots, gamma, drift_fun, reset, nn, k,
@@ -336,9 +350,7 @@ kept_pars <- function(A, b, t0, dots, gamma, drift_fun, reset, nn, k,
     stop("sd_v cannot change between selections without reset: an ",
          "accumulator keeps its drift rate deviation.", call. = FALSE)
   }
-  if (any(pars$b < pars$A)) {
-    stop("b cannot be smaller than A!", call. = FALSE)
-  }
+  check_b(pars$A, pars$b)
   pars$rule <- drift_rule(pars$mean_v, gamma, drift_fun, k)
   if (!is.null(reset)) {
     pars$reset <- reset_matrix(reset, pars)
@@ -359,48 +371,45 @@ kept_race <- function(rt, response, A, b, t0, dots, st0, gamma, drift_fun,
   if (!is.null(reset)) {
     # every selection is a race of its own, with a new drift rate
     lba <- lba_accumulator("norm", posdrift)
-    races <- reset_density(
+    return(reset_race(
       data, list(A = pars$A, b = pars$b, t0 = pars$t0, mean_v = drift,
                  sd_v = pars$sd_v),
-      pars$reset, lba$pdf, lba$cdf
-    )
-    return(with_st0(function(rt, i) row_prod(races(rt, i)),
-                    cbind(data$rt, data$end), st0, pars$t0[, 1]))
+      pars$reset, lba$pdf, lba$cdf, st0
+    ))
   }
   # with posdrift the drift rate of the first selection is positive
-  lambda <- if (posdrift) -drift[[1]] else pars$b * 0 - Inf
+  lambda <- if (posdrift) -drift[[1]] else matrix(-Inf, nn, n_v)
   stages <- data$made + data$censored
-  accumulator <- function(f, tt, trial, acc) {
+  # f for accumulator acc of the trials, whose mean changed at the times tt
+  kept <- function(f, tt, trial, acc) {
+    if (length(trial) == 0) {
+      return(numeric(0))
+    }
     at <- cbind(trial, acc)
-    rate <- vapply(drift[seq_len(ncol(tt))], function(x) x[at],
-                   numeric(length(trial)))
-    f(tt, matrix(rate, length(trial)), pars$A[at], pars$b[at],
-      pars$sd_v[at], lambda[at])
+    rate <- do.call(cbind, lapply(drift[seq_len(ncol(tt))],
+                                  function(x) x[at]))
+    f(tt, rate, pars$A[at], pars$b[at], pars$sd_v[at], lambda[at])
   }
   density <- function(rt, i) {
     time <- rt - pars$t0[i, 1]
-    out <- as.numeric(data$made[i] == 0)
     # nothing happens before t0
-    began <- time[cbind(seq_along(i), ifelse(out == 1, k + 1, 1))] > 0
-    out[began] <- 1
+    none <- data$made[i] == 0
+    began <- time[cbind(seq_along(i), ifelse(none, k + 1, 1))] > 0
+    out <- as.numeric(began | none)
     for (j in seq_len(k)) {
       rows <- which(began & data$made[i] >= j)
-      if (length(rows) > 0) {
-        out[rows] <- out[rows] * accumulator(
-          kept_pdf, time[rows, seq_len(j), drop = FALSE], i[rows],
-          response[i[rows], j]
-        )
-      }
+      out[rows] <- out[rows] * kept(
+        kept_pdf, time[rows, seq_len(j), drop = FALSE], i[rows],
+        response[i[rows], j]
+      )
     }
     for (j in unique(stages[i][began])) {
       for (acc in seq_len(n_v)) {
         rows <- which(began & stages[i] == j & unselected[i, acc])
-        if (length(rows) > 0) {
-          out[rows] <- out[rows] * accumulator(
-            kept_surv, time[rows, c(seq_len(j - 1), k + 1), drop = FALSE],
-            i[rows], acc
-          )
-        }
+        out[rows] <- out[rows] * kept(
+          kept_surv, time[rows, c(seq_len(j - 1), k + 1), drop = FALSE],
+          i[rows], acc
+        )
       }
     }
     out
@@ -472,8 +481,7 @@ dMRLBA <- function(rt, response, A, b, t0, ..., st0 = 0, gamma = 0,
           reset = reset, deadline = deadline, silent = silent)
 }
 
-# Do the drift rates change between selections? Only a normal drift rate
-# has a mean for gamma and drift_fun to change, and a density when it does.
+# Do the drift rates change between selections? Only a normal one can.
 lba_changing <- function(dots, gamma, drift_fun, distribution) {
   if (distribution != "norm") {
     if (changing(NULL, gamma, drift_fun)) {
@@ -482,8 +490,7 @@ lba_changing <- function(dots, gamma, drift_fun, distribution) {
     }
     return(FALSE)
   }
-  changing(unlist(lapply(dots, as.list), recursive = FALSE), gamma,
-           drift_fun)
+  changing(unlist(dots, recursive = FALSE), gamma, drift_fun)
 }
 
 #' @rdname MRLBA

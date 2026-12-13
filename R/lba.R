@@ -1,19 +1,10 @@
-# The finishing time of one linear ballistic accumulator, for any
-# distribution of the drift rate d. With G its distribution function and
-# M(v) = E[d; d <= v] its partial mean, an accumulator that starts uniformly
-# in [0, A] finishes at t with density
-#   f(t) = (M(b / t) - M((b - A) / t)) / A
-# and has not finished by t with probability
-#   S(t) = (b G(b / t) - (b - A) G((b - A) / t)
-#           - t (M(b / t) - M((b - A) / t))) / A.
-# Only a positive drift rate finishes. These are the functions of rtdists
-# (dlba_norm() and the others), written without the ratio that is 0 / 0
-# there at long times.
-# ponytail: the lower tail only, so a density below about 1e-16 is not
-# resolved (as in rtdists); use the upper tails if fits need earlier RTs.
+# One LBA accumulator, for any distribution of the drift rate d. With G its
+# cdf and M(v) = E[d; d <= v] its partial mean, the finishing time has
+#   density   (M(b / t) - M((b - A) / t)) / A
+#   survival  (b G(b / t) - (b - A) G((b - A) / t)) / A - t * density.
+# Lower tails only: a density below about 1e-16 is not resolved.
 
-# cdf, partial mean and density of each drift rate distribution, as
-# functions of v >= 0 and its two parameters.
+# For v >= 0 and the two parameters of each distribution.
 LBA_DRIFT <- list(
   norm = list(
     cdf = function(v, mean_v, sd_v) stats::pnorm(v, mean_v, sd_v),
@@ -21,7 +12,9 @@ LBA_DRIFT <- list(
       z <- (v - mean_v) / sd_v
       mean_v * stats::pnorm(z) - sd_v * stats::dnorm(z)
     },
-    density = function(v, mean_v, sd_v) stats::dnorm(v, mean_v, sd_v)
+    density = function(v, mean_v, sd_v) stats::dnorm(v, mean_v, sd_v),
+    # the share of the drift rates above 0, for posdrift
+    positive = function(mean_v, sd_v) stats::pnorm(mean_v / sd_v)
   ),
   gamma = list(
     cdf = function(v, shape_v, rate_v) stats::pgamma(v, shape_v, rate_v),
@@ -52,8 +45,7 @@ LBA_DRIFT <- list(
   )
 )
 
-# The upper incomplete gamma function; a is 0 or below for a Frechet drift
-# rate without a mean, which pgamma() does not take.
+# Upper incomplete gamma function, also for a <= 0 (a Frechet shape <= 1).
 upper_gamma <- function(a, x) {
   n <- max(length(a), length(x))
   a <- rep(a, length.out = n)
@@ -70,11 +62,11 @@ upper_gamma <- function(a, x) {
   out
 }
 
-# list(pdf, cdf) of the finishing time, as dMRrace() takes them. With
-# posdrift the drift rate is a normal one truncated at 0.
+# list(pdf, cdf) of the finishing time, as dMRrace() takes them.
 lba_accumulator <- function(distribution, posdrift = FALSE) {
   drift <- LBA_DRIFT[[distribution]]
   parts <- function(rt, A, b, t0, ...) {
+    check_b(A, b)
     t <- rt - t0
     # nothing has finished by t0
     began <- !is.na(t) & t > 0
@@ -82,26 +74,25 @@ lba_accumulator <- function(distribution, posdrift = FALSE) {
     low <- (b - A) / t
     high <- b / t
     risen <- drift$part(high, ...) - drift$part(low, ...)
-    share <- if (posdrift) {
-      pmax(stats::pnorm(list(...)$mean_v / list(...)$sd_v), 1e-10)
-    } else {
-      1
-    }
+    share <- if (posdrift) pmax(drift$positive(...), 1e-10) else 1
     list(t = t, began = began, low = low, high = high, risen = risen,
          share = share, point = A < 1e-10)
   }
   pdf <- function(rt, A, b, t0, ...) {
     p <- parts(rt, A, b, t0, ...)
     out <- p$risen / A
-    out[p$point] <- (p$high / p$t * drift$density(p$high, ...))[p$point]
+    if (any(p$point)) {
+      out[p$point] <- (p$high / p$t * drift$density(p$high, ...))[p$point]
+    }
     out[!is.finite(out)] <- 0
     pmax(out / p$share, 0) * p$began
   }
   cdf <- function(rt, A, b, t0, ...) {
     p <- parts(rt, A, b, t0, ...)
-    waiting <- (b * drift$cdf(p$high, ...) -
-                  (b - A) * drift$cdf(p$low, ...) - p$t * p$risen) / A
-    waiting[p$point] <- drift$cdf(p$high, ...)[p$point]
+    slower <- drift$cdf(p$high, ...)
+    waiting <- (b * slower - (b - A) * drift$cdf(p$low, ...) -
+                  p$t * p$risen) / A
+    waiting[p$point] <- slower[p$point]
     pmin(pmax((1 - waiting) / p$share, 0), 1) * p$began
   }
   list(pdf = pdf, cdf = cdf)
