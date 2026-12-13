@@ -1,6 +1,7 @@
 # mrssm (development version)
 
 - `dMRLBA()` computes the density and the survival function of an LBA accumulator itself, in place of calling `rtdists`, whose functions were wrong in four cases that reached `dMRLBA()`: without `posdrift`, a start interval of 0 (which is also every race after the first with `reset`); a Fréchet drift rate at long times, where an accumulator that was sure to have finished counted as not finished; `A` equal to `b` with a gamma or Fréchet drift rate; and `robust = TRUE`. `args.dist` now takes `posdrift` only. `rtdists` is no longer imported (it is suggested, for the tests), and `gsl` is.
+- `dMRLBA()` and `rMRLBA()`: the mean drift rates can change between selections, in the three ways of `dMRRDM()` (a mean drift rate per selection, competition through `gamma`, or a rule of the user's own through `drift_fun`), for normal drift rates. An accumulator keeps its drift rate deviation for the trial and a selection changes only the mean, so the density has a closed form and needs no numerical integration. With `reset`, `gamma` and `drift_fun` give the mean of the drift rate drawn for each selection, and `rMRLBA()` takes parameters per selection.
 
 # mrssm 0.1.0
 

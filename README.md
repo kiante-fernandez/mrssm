@@ -73,8 +73,8 @@ The package has two models, the MR-RDM and the MR-LBA, and the means to
 build others on them:
 
 - `drift_fun`, a function of your own that gives the drift rates of each
-  selection from the selections made before it. `dMRRDM()` and
-  `rMRRDM()` both take it, so one rule gives a model its density and its
+  selection from the selections made before it. The `d` and `r` functions
+  of both models take it, so one rule gives a model its density and its
   simulator.
 - `dMRrace()`, the density of the race for an accumulator of your own,
   given the density and the distribution function of its finishing time.

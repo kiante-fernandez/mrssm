@@ -249,8 +249,8 @@
 #'   \prod_{j \notin \mathcal{S}_k} S_j(T_k),
 #'   \quad 0 < T_1 < \cdots < T_k, \qquad (8)}
 #' the joint density of the \eqn{k} smallest of \eqn{N} independent
-#' first-passage times. This is the density that `dMRRDM` returns when the
-#' drift rates do not change, and the density that [dMRLBA()] returns.
+#' first-passage times. This is the density that `dMRRDM` and [dMRLBA()]
+#' return when the drift rates do not change.
 #'
 #' The probability of the order \eqn{(c_1, \ldots, c_k)}, at any times, is the
 #' integral of Equation 8 over the times,

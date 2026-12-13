@@ -14,6 +14,8 @@ dMRLBA(
   t0,
   ...,
   st0 = 0,
+  gamma = 0,
+  drift_fun = NULL,
   reset = NULL,
   deadline = NA,
   distribution = c("norm", "gamma", "frechet", "lnorm"),
@@ -29,6 +31,8 @@ rMRLBA(
   t0,
   ...,
   st0 = 0,
+  gamma = 0,
+  drift_fun = NULL,
   reset = NULL,
   distribution = c("norm", "gamma", "frechet", "lnorm"),
   args.dist = list(),
@@ -73,6 +77,17 @@ distributed between \code{t0} and \code{t0} + \code{st0}. Default is 0. Can be
 trialwise, and will be recycled to the number of trials. The same
 non-decision time is added to all RTs of a trial.}
 
+\item{gamma}{strength of the competition between the accumulators that
+are still racing, applied to \code{mean_v}. One value, or one value per
+selection. Default is 0 (independent accumulators). Needs
+\code{distribution = "norm"}.}
+
+\item{drift_fun}{function that gives the mean drift rates of a selection
+from \code{mean_v} and the selections made before it, for a rule of your own
+by which the drift rates depend on how the race goes. Default is \code{NULL}:
+the mean drift rates are those in \code{mean_v}. Needs
+\code{distribution = "norm"}. See Details.}
+
 \item{reset}{evidence to which the accumulators that are still racing are
 set after each selection: 0 for a full reset, or any other value below
 \code{b}. Given in the same way as \code{b}. Default is \code{NULL}: the accumulators
@@ -110,47 +125,14 @@ rate is not positive never finishes) is \code{NA}.
 Density and random generation functions for the multi-response LBA model,
 in which \code{k} of the response alternatives are selected in order and each
 selection has a response time. The arguments are those of the LBA in
-\pkg{rtdists} (see \code{\link[rtdists:LBA]{rtdists::dLBA()}}).
+\pkg{rtdists} (see \code{\link[rtdists:LBA]{rtdists::dLBA()}}). The mean drift rates can change
+between selections.
 }
 \details{
-The MR-LBA is a race between independent linear ballistic
-accumulators, one per response alternative. The first accumulator to
-reach its threshold is the first selection, and the others keep racing,
-unchanged, for the later selections. The density of a trial is therefore
-the product of the finishing-time densities of the selected accumulators
-at their RTs and of the probabilities that the other accumulators have
-not finished by the last RT. With one selection per trial the functions
-give the same values as \code{\link[rtdists:LBA]{rtdists::dLBA()}} and \code{\link[rtdists:LBA]{rtdists::rLBA()}}.
-
-In the notation of the section "The likelihood" of \link{MRRDM}, where it is
-derived (Equation 8), the density of the selections
-\eqn{\mathbf{c} = (c_1, \ldots, c_k)} at the decision times
-\eqn{T_r = RT_r - t_0} is
-\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k} f_{c_r}(T_r)
-    \prod_{j \notin \mathcal{S}_k} S_j(T_k),
-    \quad 0 < T_1 < \cdots < T_k,}
-where \eqn{f_j} and \eqn{S_j = 1 - F_j} are the density and the survival
-function of the finishing time of LBA accumulator \eqn{j} (Brown &
-Heathcote, 2008; see \code{\link[rtdists:single-LBA]{rtdists::dlba_norm()}}), and \eqn{\mathcal{S}_k} is
-the set of selected accumulators. The package computes \eqn{f_j} and
-\eqn{S_j} itself, for each distribution of the drift rate: they are the
-functions of \pkg{rtdists}, in a form that stays accurate long after an
-accumulator is sure to have finished and when \code{A} is 0 or equal to \code{b}.
-
-With \code{reset}, a selection sets the evidence of every accumulator that is
-still racing to the given value, and each selection is a new race that
-starts when the one before ends: the accumulators rise from \code{reset} at a
-newly drawn drift rate. With \eqn{\Delta_r = T_r - T_{r-1}} the duration
-of selection \eqn{r} (\eqn{T_0 = 0}) and \eqn{R_r} the set of
-accumulators still racing after it, the density is then
-\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k} \left[
-    f_{c_r}^{(r)}(\Delta_r) \prod_{j \in R_r} S_j^{(r)}(\Delta_r) \right],}
-where \eqn{f_j^{(1)}} and \eqn{S_j^{(1)}} are the functions above, and
-for \eqn{r \ge 2} they are those of an LBA accumulator that starts at
-\code{reset} (no start point variability) with the threshold \code{b}.
-
-A trial can have fewer selections than \code{rt} has columns (\code{NA}), and a
-\code{deadline} at which it was stopped, as described for \code{\link[=dMRRDM]{dMRRDM()}}.
+The MR-LBA is a race between linear ballistic accumulators, one
+per response alternative. The first accumulator to reach its threshold
+is the first selection, and the others keep racing for the later
+selections.
 
 The following arguments are allowed as \code{...} drift rate parameters:
 \itemize{
@@ -169,6 +151,117 @@ numeric vector (recycled to the number of trials) for values that all
 accumulators share, or a \code{list} of such vectors with one element per
 accumulator. Unlike in \pkg{rtdists}, \code{t0} cannot differ between the
 accumulators.
+
+\subsection{Accumulators that a selection leaves unchanged}{
+With drift rate parameters as above, \code{gamma = 0} and no \code{drift_fun}, the
+accumulators are independent and keep racing unchanged after a
+selection. With one selection per trial the functions give the same
+values as \code{\link[rtdists:LBA]{rtdists::dLBA()}} and \code{\link[rtdists:LBA]{rtdists::rLBA()}}.
+
+In the notation of the section "The likelihood" of \link{MRRDM}, where it is
+derived (Equation 8), the density of the selections
+\eqn{\mathbf{c} = (c_1, \ldots, c_k)} at the decision times
+\eqn{T_r = RT_r - t_0} is
+\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k} f_{c_r}(T_r)
+    \prod_{j \notin \mathcal{S}_k} S_j(T_k),
+    \quad 0 < T_1 < \cdots < T_k,}
+where \eqn{f_j} and \eqn{S_j = 1 - F_j} are the density and the survival
+function of the finishing time of LBA accumulator \eqn{j} (Brown &
+Heathcote, 2008; see \code{\link[rtdists:single-LBA]{rtdists::dlba_norm()}}), and \eqn{\mathcal{S}_k} is
+the set of selected accumulators. The package computes \eqn{f_j} and
+\eqn{S_j} itself, for each distribution of the drift rate: they are the
+functions of \pkg{rtdists}, in a form that stays accurate long after an
+accumulator is sure to have finished and when \code{A} is 0 or equal to
+\code{b}.}
+
+\subsection{Drift rates that change between selections}{
+With \code{distribution = "norm"}, the mean drift rates can change after each
+selection, in the three ways of \code{\link[=dMRRDM]{dMRRDM()}}:
+\itemize{
+\item An element of the list \code{mean_v} can be a matrix with one row per trial
+(or one row, for all trials) and one column per selection: the mean
+drift rate of that accumulator while the first, second, ... selection
+is being made.
+\item With \code{gamma} different from 0, the racing accumulators compete: the
+mean drift rate of an accumulator is its value in \code{mean_v} minus
+\code{gamma} times the highest value in \code{mean_v} among the \emph{other}
+accumulators that are still racing. An accumulator with no competitor
+left keeps its mean drift rate.
+\item \code{drift_fun} is a rule of your own: a function
+\verb{function(v, i, racing, response, rt)} that returns the mean drift
+rates of selection \code{i}, as a matrix with one row per trial and one
+column per accumulator. It is called as described for \code{\link[=dMRRDM]{dMRRDM()}}, with
+the values in \code{mean_v} as \code{v}, by \code{dMRLBA} with the observed
+selections and by \code{rMRLBA} with the selections simulated so far.
+\code{gamma}, if not 0, is applied to what it returns.
+}
+
+An accumulator draws its drift rate once, at the start of the trial, and
+keeps its deviation from the mean for the whole trial. A selection
+changes only the mean: an accumulator that is still racing goes on from
+the evidence it has, at its mean drift rate for the next selection plus
+the deviation it drew. Its path is one straight piece per selection.
+
+The density of a trial has a closed form (Fernandez, manuscript). It is
+the density above, with the density and the survival function of an
+accumulator whose mean drift rate changed at the earlier selections:
+\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k}
+    f_{c_r}(T_r \mid T_1, \ldots, T_{r-1})
+    \prod_{j \notin \mathcal{S}_k} S_j(T_k \mid T_1, \ldots, T_{k-1}).}
+Let \eqn{\mu_j(t)} be the mean drift rate of accumulator \eqn{j} at
+decision time \eqn{t} and \eqn{V_j(t) = \int_0^t \mu_j(u)\,du} what the
+mean drift rates have added by then, with \eqn{s} for \code{sd_v}. An
+accumulator that starts at \eqn{x} with the deviation \eqn{\varepsilon}
+has the evidence \eqn{x + \varepsilon t + V_j(t)}, which is highest at
+a change or at \eqn{t}, so
+\deqn{S_j(t \mid T_1, \ldots, T_m) = \frac{1}{A} \int_0^A
+    \Phi\!\left(\min_{u \in \{T_1, \ldots, T_m, t\}}
+    \frac{b - x - V_j(u)}{s\,u}\right) dx.}
+The minimum is one of a few straight lines in \eqn{x}, so the integral
+is a sum of terms \eqn{z\Phi(z) + \phi(z)}. The density is that of
+Brown and Heathcote (2008) with \eqn{V_j(t)} in place of the distance
+covered and an upper limit \eqn{U_j(t) \le A} on the start point:
+\deqn{f_j(t \mid T_1, \ldots, T_m) = \frac{1}{A} \left[
+    \mu_j(t) \{\Phi(z_0) - \Phi(z_U)\} + s \{\phi(z_U) - \phi(z_0)\}
+    \right], \quad z_x = \frac{b - x - V_j(t)}{s\,t},}
+where \eqn{U_j(t)} is the highest start point in \eqn{[0, A]} from which
+the accumulator is at the threshold for the first time at \eqn{t}. When
+the mean drift rate does not change, \eqn{U_j(t) = A} and these are the
+functions of the LBA.
+
+With \code{posdrift} (the default, see \code{\link[rtdists:single-LBA]{rtdists::dlba_norm()}}) the drift rate
+that an accumulator draws at the start of the trial, for the first
+selection, is positive, as in the LBA. It keeps that deviation, so its
+drift rate for a later selection is not positive if the mean falls far
+enough. Such an accumulator does not finish unless a later selection
+raises its mean again. The functions above are then those of a
+deviation that is bounded below, at minus the mean drift rate of the
+first selection. \code{args.dist} can hold only \code{posdrift} here.
+
+\code{sd_v} cannot change between selections. Two selections at the same RT
+have no density, and \code{NA} is returned for such a trial with a warning.
+The other distributions have no mean for a selection to change, so
+\code{gamma} and \code{drift_fun} are an error with them.}
+
+\subsection{Resetting the accumulators}{
+With \code{reset}, a selection sets the evidence of every accumulator that is
+still racing to the given value, and each selection is a new race that
+starts when the one before ends: the accumulators rise from \code{reset} at a
+newly drawn drift rate, and keep nothing. With
+\eqn{\Delta_r = T_r - T_{r-1}} the duration of selection \eqn{r}
+(\eqn{T_0 = 0}) and \eqn{R_r} the set of accumulators still racing after
+it, the density is then
+\deqn{p(\mathbf{c}, \mathbf{T}) = \prod_{r=1}^{k} \left[
+    f_{c_r}^{(r)}(\Delta_r) \prod_{j \in R_r} S_j^{(r)}(\Delta_r) \right],}
+where \eqn{f_j^{(1)}} and \eqn{S_j^{(1)}} are the functions of the LBA,
+and for \eqn{r \ge 2} they are those of an LBA accumulator that starts
+at \code{reset} (no start point variability) with the threshold \code{b}. With
+\code{distribution = "norm"}, a matrix in \code{mean_v} or \code{sd_v}, \code{gamma} and
+\code{drift_fun} then give the parameters of the drift rate drawn for each
+selection.}
+
+A trial can have fewer selections than \code{rt} has columns (\code{NA}), and a
+\code{deadline} at which it was stopped, as described for \code{\link[=dMRRDM]{dMRRDM()}}.
 }
 \examples{
 ## generate random MR-LBA data: 3 of 4 accumulators are selected per trial
@@ -187,11 +280,39 @@ rt2 <- rMRLBA(500, k = 2, A = 0.5, b = 1, t0 = 0.5, shape_v = c(2, 1, 1),
 sum(log(dMRLBA(rt2, A = 0.5, b = 1, t0 = 0.5, shape_v = c(2, 1, 1),
                rate_v = 1, distribution = "gamma", silent = TRUE)))
 
+## drift rates that change between selections
+# the accumulators that are still racing compete:
+rt3 <- rMRLBA(500, k = 3, A = 0.5, b = 1, t0 = 0.5,
+              mean_v = c(2.4, 1.6, 1.2, 0.8), sd_v = 1, gamma = 0.5)
+sum(log(dMRLBA(rt3, A = 0.5, b = 1, t0 = 0.5,
+               mean_v = c(2.4, 1.6, 1.2, 0.8), sd_v = 1, gamma = 0.5,
+               silent = TRUE)))
+
+# a mean drift rate for each of two selections (accumulator 2):
+mean_v <- list(2.4, matrix(c(0.8, 2.6), 1), 1.2)
+rt4 <- rMRLBA(500, k = 2, A = 0.5, b = 1, t0 = 0.5, mean_v = mean_v,
+              sd_v = 1)
+sum(log(dMRLBA(rt4, A = 0.5, b = 1, t0 = 0.5, mean_v = mean_v, sd_v = 1,
+               silent = TRUE)))
+
+# a rule of your own: the mean drift rates are divided by those of the
+# accumulators that are still racing
+normalize <- function(v, i, racing, response, rt) {
+  3 * v / (0.5 + rowSums(v * racing))
+}
+rt5 <- rMRLBA(500, k = 2, A = 0.5, b = 1, t0 = 0.5,
+              mean_v = c(2.4, 1.6, 1.2), sd_v = 1, drift_fun = normalize)
+sum(log(dMRLBA(rt5, A = 0.5, b = 1, t0 = 0.5, mean_v = c(2.4, 1.6, 1.2),
+               sd_v = 1, drift_fun = normalize, silent = TRUE)))
+
 }
 \references{
 Brown, S. D., & Heathcote, A. (2008). The simplest complete model of choice
 response time: Linear ballistic accumulation. \emph{Cognitive Psychology},
 57(3), 153-178. \doi{10.1016/j.cogpsych.2007.12.002}
+
+Fernandez, K. A. Generalizing the linear ballistic accumulator to drift
+rates that change during a decision. Manuscript.
 }
 \seealso{
 \code{\link[rtdists:LBA]{rtdists::dLBA()}} for the LBA with one response per trial,

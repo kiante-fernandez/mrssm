@@ -166,7 +166,8 @@ racing <- matrix(4:2, 3, 3, byrow = TRUE)
 
 }
 \seealso{
-\code{\link[=dMRRDM]{dMRRDM()}} and \code{\link[=dMRLBA]{dMRLBA()}}. \code{drift_fun} of \code{\link[=dMRRDM]{dMRRDM()}} is the way
-to drift rates that depend on the selections made so far when the
-accumulators are diffusions, and it simulates as well.
+\code{\link[=dMRRDM]{dMRRDM()}} and \code{\link[=dMRLBA]{dMRLBA()}}. Their \code{drift_fun} is the way to drift
+rates that depend on the selections made so far when the accumulators
+are diffusions or linear ballistic accumulators, and it simulates as
+well.
 }

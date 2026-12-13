@@ -243,27 +243,13 @@ changing_pars <- function(A, b, t0, v, s, gamma, drift_fun, reset, nn, k,
   if (any(value_of(pars$b) < value_of(pars$A))) {
     stop("b cannot be smaller than A!", call. = FALSE)
   }
-  if (!is.numeric(gamma) || !length(gamma) %in% c(1, k)) {
-    stop("gamma needs to be one value, or one value per selection.",
-         call. = FALSE)
-  }
+  rule <- drift_rule(pars$v, gamma, drift_fun, k)
   if (!is.null(reset)) {
     reset <- reset_matrix(reset, pars) / pars$s
   }
-  gamma <- rep(gamma, length.out = k)
-  drift <- function(i, racing, response, rt) {
-    out <- if (is.matrix(pars$v)) pars$v else pars$v[[i]]
-    if (!is.null(drift_fun)) {
-      out <- drift_fun(out, i, racing, response, rt)
-      if (!is.numeric(out) || !identical(dim(out), dim(racing))) {
-        stop("drift_fun needs to return a numeric matrix with one row per ",
-             "trial and one column per accumulator.", call. = FALSE)
-      }
-    }
-    compete(out, racing, gamma[i]) / pars$s
-  }
   list(A = pars$A / pars$s, b = pars$b / pars$s, t0 = pars$t0,
-       n_v = ncol(pars$b), reset = reset, drift = drift)
+       n_v = ncol(pars$b), reset = reset,
+       drift = function(...) rule(...) / pars$s)
 }
 
 diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
@@ -278,18 +264,10 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
   n_v <- pars$n_v
   selected(response, n_v)
 
-  racing <- matrix(TRUE, nn, n_v)
-  drift <- vector("list", k)
-  for (j in seq_len(k)) {
-    later <- col(rt) >= j
-    drift[[j]] <- pars$drift(j, racing, replace(response, later, NA),
-                             replace(rt, later, NA))
-    made <- which(!is.na(response[, j]))
-    racing[cbind(made, response[made, j])] <- FALSE
-  }
-  time <- cbind(rt, data$end)
+  drift <- observed_drift(pars$drift, response, rt, n_v)
   ad <- any_ad(pars, drift, st0)
   if (!is.null(reset)) {
+    time <- cbind(rt, data$end)
     races <- reset_density(
       data, list(A = pars$A, b = pars$b, t0 = pars$t0, v = drift),
       pars$reset, diffusion_pdf, diffusion_cdf
@@ -324,19 +302,7 @@ diffusion_race <- function(rt, response, A, b, t0, v, s, st0, gamma,
                       pars$A[trial, ], pars$b[trial, ])
     }))
   }
-  tied <- rowSums(rt[, -1, drop = FALSE] <= rt[, -k, drop = FALSE],
-                  na.rm = TRUE) > 0
-  ok <- which(!tied)
-  out <- with_st0(function(rt, i) density(rt, ok[i]),
-                  time[ok, , drop = FALSE], rep(st0, length.out = nn)[ok],
-                  pars$t0[ok, 1])
-  if (any(tied)) {
-    warning("NA returned for trials with two selections at the same RT: ",
-            "they have no density if the drift rates change between ",
-            "selections.", call. = FALSE)
-    out <- put(rep(NA_real_, nn), out, ok)
-  }
-  out
+  without_ties(density, data, st0, pars$t0[, 1])
 }
 
 # Position after t, given the path stayed below b.

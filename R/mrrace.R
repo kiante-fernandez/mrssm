@@ -61,9 +61,10 @@
 #'   deadline in the column after the last selection of a trial that the
 #'   deadline stopped, and `NA` for the selections a trial does not have.
 #'
-#' @seealso [dMRRDM()] and [dMRLBA()]. `drift_fun` of [dMRRDM()] is the way
-#'   to drift rates that depend on the selections made so far when the
-#'   accumulators are diffusions, and it simulates as well.
+#' @seealso [dMRRDM()] and [dMRLBA()]. Their `drift_fun` is the way to drift
+#'   rates that depend on the selections made so far when the accumulators
+#'   are diffusions or linear ballistic accumulators, and it simulates as
+#'   well.
 #'
 #' @examples
 #' ## with positive drift rates, the MR-RDM is this race with the accumulator
